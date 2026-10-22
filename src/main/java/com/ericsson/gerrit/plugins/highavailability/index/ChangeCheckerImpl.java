@@ -14,6 +14,7 @@
 
 package com.ericsson.gerrit.plugins.highavailability.index;
 
+import com.ericsson.gerrit.plugins.highavailability.ChangeKey;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
 import com.google.common.flogger.FluentLogger;
 import com.google.gerrit.entities.Change;
@@ -36,13 +37,13 @@ public class ChangeCheckerImpl implements ChangeChecker {
   private static final FluentLogger log = FluentLogger.forEnclosingClass();
   private final GitRepositoryManager gitRepoMgr;
   private final OneOffRequestContext oneOffReqCtx;
-  private final String changeId;
+  private final String compositeId;
   private final ChangeFinder changeFinder;
   private Optional<Instant> computedChangeTs = Optional.empty();
   private Optional<ChangeNotes> changeNotes = Optional.empty();
 
   public interface Factory {
-    ChangeChecker create(String changeId);
+    ChangeChecker create(ChangeKey key);
   }
 
   @Inject
@@ -50,11 +51,11 @@ public class ChangeCheckerImpl implements ChangeChecker {
       GitRepositoryManager gitRepoMgr,
       ChangeFinder changeFinder,
       OneOffRequestContext oneOffReqCtx,
-      @Assisted String changeId) {
+      @Assisted ChangeKey key) {
     this.changeFinder = changeFinder;
     this.gitRepoMgr = gitRepoMgr;
     this.oneOffReqCtx = oneOffReqCtx;
-    this.changeId = changeId;
+    this.compositeId = key.project().get() + "~" + key.id().get();
   }
 
   @Override
@@ -79,7 +80,7 @@ public class ChangeCheckerImpl implements ChangeChecker {
   @Override
   public Optional<ChangeNotes> getChangeNotes() {
     try (ManualRequestContext ctx = oneOffReqCtx.open()) {
-      changeNotes = changeFinder.findOne(changeId);
+      changeNotes = changeFinder.findOne(compositeId);
       return changeNotes;
     }
   }
@@ -89,7 +90,7 @@ public class ChangeCheckerImpl implements ChangeChecker {
     getComputedChangeTs();
     log.atFine().log("Checking change %s against index event %s", this, indexEvent);
     if (!computedChangeTs.isPresent()) {
-      log.atWarning().log("Unable to compute last updated ts for change %s", changeId);
+      log.atWarning().log("Unable to compute last updated ts for change %s", compositeId);
       return false;
     }
     try {
@@ -99,7 +100,7 @@ public class ChangeCheckerImpl implements ChangeChecker {
             && repositoryHas(repo, indexEvent.metaSha());
       }
     } catch (IOException ex) {
-      log.atWarning().log("Unable to read meta sha for change %s", changeId);
+      log.atWarning().log("Unable to read meta sha for change %s", compositeId);
       return false;
     }
   }
@@ -116,7 +117,7 @@ public class ChangeCheckerImpl implements ChangeChecker {
   public String toString() {
     try (Repository repo = gitRepoMgr.openRepository(changeNotes.get().getProjectName())) {
       return "change-id="
-          + changeId
+          + compositeId
           + "@"
           + getComputedChangeTs().map(ChangeIndexEvent::format)
           + "/target:"
@@ -124,8 +125,8 @@ public class ChangeCheckerImpl implements ChangeChecker {
           + "/meta:"
           + getMetaSha(repo);
     } catch (IOException e) {
-      log.atSevere().withCause(e).log("Unable to render change %s", changeId);
-      return "change-id=" + changeId;
+      log.atSevere().withCause(e).log("Unable to render change %s", compositeId);
+      return "change-id=" + compositeId;
     }
   }
 
@@ -134,13 +135,13 @@ public class ChangeCheckerImpl implements ChangeChecker {
       String refName = changeNotes.get().getChange().getDest().branch();
       Ref ref = repo.exactRef(refName);
       if (ref == null) {
-        log.atWarning().log("Unable to find target ref %s for change %s", refName, changeId);
+        log.atWarning().log("Unable to find target ref %s for change %s", refName, compositeId);
         return null;
       }
       return ref.getTarget().getObjectId().getName();
     } catch (IOException e) {
       log.atWarning().withCause(e).log(
-          "Unable to resolve target branch SHA for change %s", changeId);
+          "Unable to resolve target branch SHA for change %s", compositeId);
       return null;
     }
   }
@@ -150,7 +151,7 @@ public class ChangeCheckerImpl implements ChangeChecker {
       return repo.parseCommit(ObjectId.fromString(sha1ToCheck)) != null;
     } catch (IOException e) {
       log.atWarning().withCause(e).log(
-          "Unable to find SHA1 %s for change %s", sha1ToCheck, changeId);
+          "Unable to find SHA1 %s for change %s", sha1ToCheck, compositeId);
       return false;
     }
   }
@@ -164,7 +165,7 @@ public class ChangeCheckerImpl implements ChangeChecker {
     Ref ref = repo.exactRef(refName);
     if (ref == null) {
       throw new IOException(
-          String.format("Unable to find meta ref %s for change %s", refName, changeId));
+          String.format("Unable to find meta ref %s for change %s", refName, compositeId));
     }
     return ref.getTarget().getObjectId().getName();
   }

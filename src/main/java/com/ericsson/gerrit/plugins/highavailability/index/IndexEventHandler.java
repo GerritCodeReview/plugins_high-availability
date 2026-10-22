@@ -14,10 +14,12 @@
 
 package com.ericsson.gerrit.plugins.highavailability.index;
 
+import com.ericsson.gerrit.plugins.highavailability.ChangeKey;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.Context;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.Forwarder;
 import com.google.common.flogger.FluentLogger;
+import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
 import com.google.gerrit.extensions.events.AccountIndexedListener;
 import com.google.gerrit.extensions.events.ChangeIndexedListener;
@@ -75,9 +77,11 @@ class IndexEventHandler
 
   private void executeIndexChangeTask(String projectName, int id) {
     if (!Context.isForwardedEvent()) {
-      String changeId = projectName + "~" + id;
       try {
-        Optional<ChangeIndexEvent> indexEvent = changeChecker.create(changeId).newIndexEvent();
+        Optional<ChangeIndexEvent> indexEvent =
+            changeChecker
+                .create(new ChangeKey(Project.nameKey(projectName), Change.id(id)))
+                .newIndexEvent();
         if (indexEvent.isEmpty()) {
           return;
         }
@@ -88,7 +92,8 @@ class IndexEventHandler
           forwarder.get().indexChange(projectName, id, indexEvent.get());
         }
       } catch (Exception e) {
-        log.atWarning().withCause(e).log("Unable to create task to reindex change %s", changeId);
+        log.atWarning().withCause(e).log(
+            "Unable to create task to reindex change %s~%s", projectName, id);
       }
     }
   }

@@ -16,6 +16,7 @@ package com.ericsson.gerrit.plugins.highavailability.index;
 
 import static com.google.common.truth.Truth.assertThat;
 
+import com.ericsson.gerrit.plugins.highavailability.ChangeKey;
 import com.ericsson.gerrit.plugins.highavailability.HighAvailabilityTestBase;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
 import com.google.gerrit.acceptance.PushOneCommit.Result;
@@ -47,7 +48,7 @@ public class ChangeCheckerIT extends HighAvailabilityTestBase {
   @UseLocalDisk
   public void shouldPopulateMetaSha() throws Exception {
     Result change = createChange();
-    ChangeChecker changeChecker = changeCheckerFactory.create(change.getChangeId());
+    ChangeChecker changeChecker = checkerFor(change);
     Optional<ChangeIndexEvent> eventOption = changeChecker.newIndexEvent();
 
     assertThat(eventOption.isPresent()).isTrue();
@@ -61,7 +62,7 @@ public class ChangeCheckerIT extends HighAvailabilityTestBase {
   public void shouldReturnIsUpToDateTrueWhenEventContainsCorrectMetaAndTargetSha()
       throws Exception {
     Result change = createChange();
-    ChangeChecker changeChecker = changeCheckerFactory.create(change.getChangeId());
+    ChangeChecker changeChecker = checkerFor(change);
     Optional<ChangeIndexEvent> event = changeChecker.newIndexEvent();
 
     assertThat(changeChecker.isChangeUpToDate(event.get())).isTrue();
@@ -71,7 +72,7 @@ public class ChangeCheckerIT extends HighAvailabilityTestBase {
   @UseLocalDisk
   public void shouldReturnIsUpToDateTrueWhenTargetShaIsNull() throws Exception {
     Result change = createChange();
-    ChangeChecker changeChecker = changeCheckerFactory.create(change.getChangeId());
+    ChangeChecker changeChecker = checkerFor(change);
     ChangeIndexEvent original = changeChecker.newIndexEvent().get();
     ChangeIndexEvent noTarget =
         new ChangeIndexEvent(original.eventCreatedOn(), null, original.metaSha());
@@ -84,7 +85,7 @@ public class ChangeCheckerIT extends HighAvailabilityTestBase {
   public void shouldReturnFalseWhenMetaShaIsNotUpToDate() throws Exception {
     String testMetaRefSha = "6212efebe6e8b9f439a8ad013243e602afab7441";
     Result change = createChange();
-    ChangeChecker changeChecker = changeCheckerFactory.create(change.getChangeId());
+    ChangeChecker changeChecker = checkerFor(change);
     ChangeIndexEvent original = changeChecker.newIndexEvent().get();
     ChangeIndexEvent staleEvent =
         new ChangeIndexEvent(original.eventCreatedOn(), original.targetSha(), testMetaRefSha);
@@ -97,12 +98,17 @@ public class ChangeCheckerIT extends HighAvailabilityTestBase {
   public void shouldReturnFalseWhenTargetShaIsNotUpToDate() throws Exception {
     String testTargetRefSha = "abed47baf2818a86b68cf712073a748a6b5b293e";
     Result change = createChange();
-    ChangeChecker changeChecker = changeCheckerFactory.create(change.getChangeId());
+    ChangeChecker changeChecker = checkerFor(change);
     ChangeIndexEvent original = changeChecker.newIndexEvent().get();
     ChangeIndexEvent staleEvent =
         new ChangeIndexEvent(original.eventCreatedOn(), testTargetRefSha, original.metaSha());
 
     assertThat(changeChecker.isChangeUpToDate(staleEvent)).isFalse();
+  }
+
+  private ChangeChecker checkerFor(Result change) {
+    return changeCheckerFactory.create(
+        new ChangeKey(change.getChange().change().getProject(), change.getChange().getId()));
   }
 
   private String readMetaSha(Result change) throws IOException {

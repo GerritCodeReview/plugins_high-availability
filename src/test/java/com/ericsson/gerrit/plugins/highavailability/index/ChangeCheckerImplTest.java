@@ -17,7 +17,9 @@ package com.ericsson.gerrit.plugins.highavailability.index;
 import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.Mockito.when;
 
+import com.ericsson.gerrit.plugins.highavailability.ChangeKey;
 import com.google.gerrit.entities.Change;
+import com.google.gerrit.entities.Project;
 import com.google.gerrit.server.change.ChangeFinder;
 import com.google.gerrit.server.git.GitRepositoryManager;
 import com.google.gerrit.server.notedb.ChangeNotes;
@@ -41,18 +43,19 @@ public class ChangeCheckerImplTest {
   @Mock private Change testChange;
 
   private final Instant testLastUpdatedOn = Instant.now();
-  private final String changeId = "1";
+  private final ChangeKey changeKey = new ChangeKey(Project.nameKey("test-project"), Change.id(1));
   private Optional<Instant> computedChangeTs = Optional.empty();
   private ChangeCheckerImpl changeChecker;
 
   @Before
   public void setUp() {
-    changeChecker = new ChangeCheckerImpl(gitRepoMgr, changeFinder, oneOffReqCtx, changeId);
+    changeChecker = new ChangeCheckerImpl(gitRepoMgr, changeFinder, oneOffReqCtx, changeKey);
   }
 
   @Test
   public void testGetChangeNotes() {
-    when(changeFinder.findOne(changeId)).thenReturn(Optional.of(testChangeNotes));
+    when(changeFinder.findOne(changeKey.project().get() + "~" + changeKey.id().get()))
+        .thenReturn(Optional.of(testChangeNotes));
     assertThat(changeChecker.getChangeNotes()).isEqualTo(Optional.of(testChangeNotes));
   }
 
