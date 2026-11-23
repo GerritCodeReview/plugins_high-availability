@@ -48,6 +48,30 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "64793f0a_563f513c",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 13,
+      "author": {
+        "id": 1155599
+      },
+      "writtenOn": "2026-11-23T20:39:11Z",
+      "side": 1,
+      "message": "\u003e During the init of the Gerrit site you do not configure the cache.threads setting.\n\nI meant during the loading of the plugin, if this setting isn\u0027t as expected, then fail the start-up of the whole site. (Although I\u0027m not sure that\u0027s possible, unless plugin is set as mandatory).\n\n\u003e Maybe it would be wise to update the cache.threads setting instead.\n\nYou mean programmatically? That would be confusing I think. On disk it would be a number but then a different number applies when the app is running.\n\n\u003e No, if you set the plugin as mandatory, it would just not start.\n\nBut nowhere we say that HA should be set as mandatory.\n\n\u003e Not necessarily: you should leave the decision to the Gerrit admin.\n\nI\u0027m not setting it for the admin, I\u0027m just informing him that it should be, he can\u0027t still do what he thinks is best.\n\n\u003e Anyway, this discussion is for a separate change: this is simply failing to load for one reason. It could be failing to load for many other reasons.\n\nAgreed, as I also mentioned. Will resolve.",
+      "parentUuid": "e768c96c_5b400066",
+      "range": {
+        "startLine": 13,
+        "startChar": 0,
+        "endLine": 13,
+        "endChar": 19
+      },
+      "revId": "7cc1f036090d86503c20881a38060a444c5621e1",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "ad5864db_6ce9aad6",
