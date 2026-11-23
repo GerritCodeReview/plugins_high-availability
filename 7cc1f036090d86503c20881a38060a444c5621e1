@@ -3,6 +3,29 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "d02e26c5_68ffdecf",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 13,
+      "author": {
+        "id": 1155599
+      },
+      "writtenOn": "2026-11-23T16:14:22Z",
+      "side": 1,
+      "message": "Can we fail the whole site initialization? If the site appears to be up but doesn\u0027t have HA loaded it could create really unpleasant situations.\n\nMaybe this is a separate issue and applies to all loading failures. Should we highlight that the plugin should be set as mandatory?",
+      "range": {
+        "startLine": 13,
+        "startChar": 0,
+        "endLine": 13,
+        "endChar": 19
+      },
+      "revId": "7cc1f036090d86503c20881a38060a444c5621e1",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "ad5864db_6ce9aad6",
         "filename": "/PATCHSET_LEVEL",
         "patchSetId": 1
