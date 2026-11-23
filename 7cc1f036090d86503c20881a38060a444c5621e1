@@ -26,6 +26,30 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "e768c96c_5b400066",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 13,
+      "author": {
+        "id": 1006192
+      },
+      "writtenOn": "2026-11-23T19:59:59Z",
+      "side": 1,
+      "message": "\u003e Can we fail the whole site initialization?\n\nDuring the init of the Gerrit site you do not configure the `cache.threads` setting.\nMaybe it would be wise to *update* the `cache.threads` setting instead.\n\n@syntonyze@gmail.com WDYT? Maybe a different follow-up change?\n\n\u003e If the site appears to be up but doesn\u0027t have HA loaded, it could create really unpleasant situations.\n\nNo, if you set the plugin as mandatory, it would just not start.\n\n\u003e Maybe this is a separate issue and applies to all loading failures. Should we highlight that the plugin should be set as mandatory?\n\nNot necessarily: you should leave the decision to the Gerrit admin.\n\nAnyway, this discussion is for a separate change: this is simply failing to load for *one reason*. It could be failing to load for many other reasons.",
+      "parentUuid": "d02e26c5_68ffdecf",
+      "range": {
+        "startLine": 13,
+        "startChar": 0,
+        "endLine": 13,
+        "endChar": 19
+      },
+      "revId": "7cc1f036090d86503c20881a38060a444c5621e1",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "ad5864db_6ce9aad6",
         "filename": "/PATCHSET_LEVEL",
         "patchSetId": 1
