@@ -15,11 +15,15 @@
 package com.ericsson.gerrit.plugins.highavailability;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.when;
 
+import com.google.inject.CreationException;
+import com.google.inject.Guice;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+import org.eclipse.jgit.lib.Config;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -41,7 +45,35 @@ public class ModuleTest {
 
   @Before
   public void setUp() {
-    module = new Module(configMock);
+    module = new Module(configMock, new Config());
+  }
+
+  @Test
+  public void shouldRequireSynchronousCacheListenersWhenCacheSynchronizationIsEnabled() {
+    when(configMock.cache().synchronize()).thenReturn(true);
+    Config gerritConfig = new Config();
+
+    CreationException error =
+        assertThrows(
+            CreationException.class,
+            () -> Guice.createInjector(new Module(configMock, gerritConfig)));
+    assertThat(error).hasMessageThat().contains("cache.threads = 0");
+
+    gerritConfig.setInt("cache", null, "threads", 1);
+    error =
+        assertThrows(
+            CreationException.class,
+            () -> Guice.createInjector(new Module(configMock, gerritConfig)));
+    assertThat(error).hasMessageThat().contains("cache.threads = 0");
+  }
+
+  @Test
+  public void shouldAllowAsynchronousCacheListenersWhenCacheSynchronizationIsDisabled() {
+    when(configMock.cache().synchronize()).thenReturn(false);
+    Config gerritConfig = new Config();
+    gerritConfig.setInt("cache", null, "threads", 1);
+
+    new Module(configMock, gerritConfig).validateCacheConfiguration();
   }
 
   @Test

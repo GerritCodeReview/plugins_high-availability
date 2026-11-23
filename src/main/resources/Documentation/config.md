@@ -284,6 +284,7 @@ calls by specifying the following fields:
     Requires `cache.threads = 0` in `gerrit.config` on each instance so that
     cache removal listeners run on the invalidating thread and can identify
     forwarded evictions. Otherwise, received evictions may be forwarded again.
+    The plugin will not start if this requirement is not met.
     Defaults to true.
 
 ```cache.pattern```

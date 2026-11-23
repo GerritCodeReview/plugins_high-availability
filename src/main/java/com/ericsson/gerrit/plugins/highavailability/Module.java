@@ -28,27 +28,36 @@ import com.ericsson.gerrit.plugins.highavailability.indexsync.IndexSyncModule;
 import com.ericsson.gerrit.plugins.highavailability.lock.FileBasedLockManager;
 import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfoModule;
 import com.gerritforge.gerrit.globalrefdb.validation.ProjectDeletedSharedDbCleanup;
+import com.google.common.annotations.VisibleForTesting;
+import com.google.common.flogger.FluentLogger;
 import com.google.gerrit.extensions.events.ProjectDeletedListener;
 import com.google.gerrit.extensions.registration.DynamicItem;
 import com.google.gerrit.extensions.registration.DynamicSet;
 import com.google.gerrit.lifecycle.LifecycleModule;
+import com.google.gerrit.server.config.GerritServerConfig;
 import com.google.inject.Inject;
 import com.google.inject.Provides;
+import com.google.inject.ProvisionException;
 import com.google.inject.Singleton;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import org.eclipse.jgit.lib.Config;
 
 class Module extends LifecycleModule {
+  private static final FluentLogger log = FluentLogger.forEnclosingClass();
   private final Configuration config;
+  private final Config gerritConfig;
 
   @Inject
-  Module(Configuration config) {
+  Module(Configuration config, @GerritServerConfig Config gerritConfig) {
     this.config = config;
+    this.gerritConfig = gerritConfig;
   }
 
   @Override
   protected void configure() {
+    validateCacheConfiguration();
     install(new EnvModule());
     install(new ForwarderModule());
     install(new FileBasedLockManager.Module());
@@ -88,6 +97,15 @@ class Module extends LifecycleModule {
       listener().to(PluginStartup.class);
       DynamicSet.bind(binder(), ProjectDeletedListener.class)
           .to(ProjectDeletedSharedDbCleanup.class);
+    }
+  }
+
+  @VisibleForTesting
+  void validateCacheConfiguration() {
+    if (config.cache().synchronize() && gerritConfig.getInt("cache", "threads", -1) != 0) {
+      String message = "Cache synchronization requires cache.threads = 0 in gerrit.config";
+      log.atSevere().log("%s", message);
+      throw new ProvisionException(message);
     }
   }
 
