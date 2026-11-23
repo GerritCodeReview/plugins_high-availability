@@ -39,6 +39,29 @@
       "message": "The related [Gerrit change](https://gerrit-review.googlesource.com/c/gerrit/+/658343) makes `cache.threads \u003d 0` more important for HA.\n\nHA uses a thread-local flag to avoid forwarding an eviction back to the node it came from. If cache listeners run asynchronously, they don’t see that flag, so the eviction can be forwarded again.\n\nBefore the [Gerrit change](The related [Gerrit change](https://gerrit-review.googlesource.com/c/gerrit/+/658343) makes `cache.threads \u003d 0` more important for HA.\n\nHA uses a thread-local flag to avoid forwarding an eviction back to the node it came from. If cache listeners run asynchronously, they don’t see that flag, so the eviction can be forwarded again.\n\nBefore the Gerrit change, this would eventually stop when an eviction reached a node that didn’t have the key cached: there was nothing to remove, so no notification was emitted.\n\nWith the fix, Gerrit also emits a notification when the key is absent. Without cache.threads \u003d 0, the same eviction can therefore keep bouncing between nodes even after neither has the key cached.\n\nThis change makes HA check the setting at startup, so we catch the problem before cache synchronization starts.), this would eventually stop when an eviction reached a node that didn’t have the key cached: there was nothing to remove, so no notification was emitted.\n\nWith the fix, Gerrit also emits a notification when the key is absent. Without `cache.threads \u003d 0`, the same eviction can therefore keep bouncing between nodes even after neither has the key cached.\n\nThis change makes HA check the setting at startup, so we catch the problem before cache synchronization starts.\n\nThoughts?",
       "revId": "7cc1f036090d86503c20881a38060a444c5621e1",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "3fd6ae7b_6a39ce03",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/Module.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 55,
+      "author": {
+        "id": 1006192
+      },
+      "writtenOn": "2026-11-23T19:54:30Z",
+      "side": 1,
+      "message": "We don\u0027t typically fail a module in this way; instead, we raise a `ProvisionException` in the `configure()` method.",
+      "range": {
+        "startLine": 51,
+        "startChar": 0,
+        "endLine": 55,
+        "endChar": 5
+      },
+      "revId": "7cc1f036090d86503c20881a38060a444c5621e1",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
   ]
 }
