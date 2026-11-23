@@ -15,11 +15,13 @@
 package com.ericsson.gerrit.plugins.highavailability;
 
 import static com.google.common.truth.Truth.assertThat;
+import static org.junit.Assert.assertThrows;
 import static org.mockito.Mockito.when;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+import org.eclipse.jgit.lib.Config;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
@@ -41,7 +43,30 @@ public class ModuleTest {
 
   @Before
   public void setUp() {
-    module = new Module(configMock);
+    module = new Module(configMock, new Config());
+  }
+
+  @Test
+  public void shouldRequireSynchronousCacheListenersWhenCacheSynchronizationIsEnabled() {
+    when(configMock.cache().synchronize()).thenReturn(true);
+    Config gerritConfig = new Config();
+
+    IllegalStateException error =
+        assertThrows(IllegalStateException.class, () -> new Module(configMock, gerritConfig));
+    assertThat(error).hasMessageThat().contains("cache.threads = 0");
+
+    gerritConfig.setInt("cache", null, "threads", 1);
+    assertThrows(IllegalStateException.class, () -> new Module(configMock, gerritConfig));
+
+    gerritConfig.setInt("cache", null, "threads", 0);
+    assertThat(new Module(configMock, gerritConfig)).isNotNull();
+  }
+
+  @Test
+  public void shouldAllowAsynchronousCacheListenersWhenCacheSynchronizationIsDisabled() {
+    Config gerritConfig = new Config();
+    gerritConfig.setInt("cache", null, "threads", 1);
+    assertThat(new Module(configMock, gerritConfig)).isNotNull();
   }
 
   @Test

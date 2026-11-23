@@ -14,9 +14,9 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
+import com.ericsson.gerrit.plugins.highavailability.HighAvailabilityTestBase;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.TestEvent;
 import com.google.common.base.Joiner;
-import com.google.gerrit.acceptance.LightweightPluginDaemonTest;
 import com.google.gerrit.acceptance.TestPlugin;
 import com.google.gerrit.acceptance.UseLocalDisk;
 import com.google.gerrit.server.events.Event;
@@ -28,7 +28,7 @@ import org.junit.Test;
     apiModule = "com.ericsson.gerrit.plugins.highavailability.ApiModule",
     sysModule = "com.ericsson.gerrit.plugins.highavailability.Module",
     httpModule = "com.ericsson.gerrit.plugins.highavailability.HttpModule")
-public class RestForwarderServletModuleIT extends LightweightPluginDaemonTest {
+public class RestForwarderServletModuleIT extends HighAvailabilityTestBase {
 
   private final Event event = new TestEvent();
   private final String endpointPrefix = "/plugins/high-availability";

@@ -16,7 +16,7 @@ package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
 import static com.google.common.truth.Truth.assertThat;
 
-import com.google.gerrit.acceptance.LightweightPluginDaemonTest;
+import com.ericsson.gerrit.plugins.highavailability.HighAvailabilityTestBase;
 import com.google.gerrit.acceptance.TestPlugin;
 import com.google.gerrit.acceptance.UseLocalDisk;
 import com.google.gerrit.entities.Project;
@@ -28,7 +28,7 @@ import org.junit.Test;
     apiModule = "com.ericsson.gerrit.plugins.highavailability.ApiModule",
     sysModule = "com.ericsson.gerrit.plugins.highavailability.Module",
     httpModule = "com.ericsson.gerrit.plugins.highavailability.HttpModule")
-public class ProjectListRestApiServletIT extends LightweightPluginDaemonTest {
+public class ProjectListRestApiServletIT extends HighAvailabilityTestBase {
   private static final Project.NameKey SOME_PROJECT = Project.nameKey("org-a/some-project");
 
   @Test
