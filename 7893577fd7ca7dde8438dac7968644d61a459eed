@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6dac513a_cfbc6cd7",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/ValidationModule.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 40,
+      "author": {
+        "id": 1004034
+      },
+      "writtenOn": "2026-12-02T15:25:04Z",
+      "side": 1,
+      "message": "`RestForwarderTest.java:L56` has another constant for the plugin name, it could use this one instead",
+      "revId": "7893577fd7ca7dde8438dac7968644d61a459eed",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    }
+  ]
+}
