@@ -23,13 +23,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.Configuration;
-import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.TestEvent;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.listeners.cache.Constants;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.HttpResponseHandler.HttpResult;
+import com.ericsson.gerrit.plugins.highavailability.index.ChangeIndexEvent;
 import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo;
+import com.ericsson.gerrit.plugins.highavailability.processor.handlers.index.TestEvent;
 import com.google.common.base.Joiner;
 import com.google.common.collect.ImmutableSet;
 import com.google.gerrit.entities.Account;

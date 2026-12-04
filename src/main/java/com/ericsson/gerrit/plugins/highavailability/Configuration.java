@@ -217,10 +217,14 @@ public class Configuration {
     static final String SHARED_DIRECTORY_KEY = "sharedDirectory";
     static final String DEFAULT_SHARED_DIRECTORY = "shared";
     static final String TRANSPORT_KEY = "transport";
+    static final String FORWARDER_KEY = "forwarder";
+    static final String RECEIVER_KEY = "receiver";
     static final Transport DEFAULT_TRANSPORT = Transport.HTTP;
 
     private final Transport transport;
     private final Path sharedDirectory;
+    private final boolean forwarder;
+    private final boolean receiver;
 
     private Main(SitePaths site, Config cfg) {
       transport = cfg.getEnum(MAIN_SECTION, null, TRANSPORT_KEY, DEFAULT_TRANSPORT);
@@ -234,6 +238,8 @@ public class Configuration {
       } else {
         sharedDirectory = site.resolve(shared);
       }
+      forwarder = cfg.getBoolean(MAIN_SECTION, null, FORWARDER_KEY, true);
+      receiver = cfg.getBoolean(MAIN_SECTION, null, RECEIVER_KEY, true);
     }
 
     public Transport transport() {
@@ -242,6 +248,14 @@ public class Configuration {
 
     public Path sharedDirectory() {
       return sharedDirectory;
+    }
+
+    public boolean isForwarder() {
+      return forwarder;
+    }
+
+    public boolean isReceiver() {
+      return receiver;
     }
   }
 
