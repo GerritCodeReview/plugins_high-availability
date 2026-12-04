@@ -16,6 +16,24 @@
       "message": "`RestForwarderTest.java:L56` has another constant for the plugin name, it could use this one instead",
       "revId": "7893577fd7ca7dde8438dac7968644d61a459eed",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "08bca2a5_0cf0a18e",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/ValidationModule.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 40,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-04T16:04:44Z",
+      "side": 1,
+      "message": "Actually the test code has `\"high-availability\"` string literal all over the place, not only in the test you mentioned. Let\u0027s keep this change small and focused on fixing the main source code. We can still refactor the test code in a separate change.",
+      "parentUuid": "6dac513a_cfbc6cd7",
+      "revId": "7893577fd7ca7dde8438dac7968644d61a459eed",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
   ]
 }
