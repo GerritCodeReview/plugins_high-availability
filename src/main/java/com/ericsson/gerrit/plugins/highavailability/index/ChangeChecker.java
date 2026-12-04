@@ -14,7 +14,6 @@
 
 package com.ericsson.gerrit.plugins.highavailability.index;
 
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
 import com.google.gerrit.server.notedb.ChangeNotes;
 import java.io.IOException;
 import java.time.Instant;
