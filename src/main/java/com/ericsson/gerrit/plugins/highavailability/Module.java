@@ -52,9 +52,15 @@ class Module extends LifecycleModule {
   protected void configure() {
     validateCacheConfiguration();
     install(new EnvModule());
-    install(new ForwarderModule(config));
-    install(new ProcessorModule(config));
     install(new FileBasedLockManager.Module());
+
+    if (config.main().isForwarder()) {
+      install(new ForwarderModule(config));
+    }
+
+    if (config.main().isReceiver()) {
+      install(new ProcessorModule(config));
+    }
 
     switch (config.main().transport()) {
       case HTTP -> {
@@ -62,7 +68,7 @@ class Module extends LifecycleModule {
       }
       case JGROUPS -> {
         install(new JChannelProviderModule());
-        install(new JGroupsProcessorModule());
+        install(new JGroupsProcessorModule(config));
       }
       case PROVIDED -> {}
     }

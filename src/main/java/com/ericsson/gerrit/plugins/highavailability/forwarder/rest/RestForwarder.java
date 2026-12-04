@@ -245,6 +245,7 @@ public class RestForwarder implements Forwarder {
       Instant requestStart) {
     log.atFine().log("Scheduling forwarding of: %s %s %s", action, id, payload);
     return peerInfoProvider.get().stream()
+        .filter(peer -> peer.isReceiver())
         .map(
             peer ->
                 createRequest(method, eventType, peer, action, endpoint, id, payload, requestStart))

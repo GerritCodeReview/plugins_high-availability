@@ -14,12 +14,23 @@
 
 package com.ericsson.gerrit.plugins.highavailability.processor.jgroups;
 
+import com.ericsson.gerrit.plugins.highavailability.Configuration;
 import com.google.inject.AbstractModule;
 import org.jgroups.blocks.RequestHandler;
 
 public class JGroupsProcessorModule extends AbstractModule {
+  private final boolean isReceiver;
+
+  public JGroupsProcessorModule(Configuration cfg) {
+    this.isReceiver = cfg.main().isReceiver();
+  }
+
   @Override
   protected void configure() {
-    bind(RequestHandler.class).to(JGroupsMessageProcessor.class);
+    if (isReceiver) {
+      bind(RequestHandler.class).to(JGroupsMessageProcessor.class);
+    } else {
+      bind(RequestHandler.class).to(DisabledJGroupsMessageProcessor.class);
+    }
   }
 }
