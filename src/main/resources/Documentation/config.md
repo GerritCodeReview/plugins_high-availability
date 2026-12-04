@@ -21,9 +21,12 @@ File '@PLUGIN@.config'
   sharedDirectory = /directory/accessible/from/both/instances
 [peerInfo]
   strategy = static
-[peerInfo "static"]
+[restApiPeerInfo "readwrite"]
   url = first_target_instance_url
-  url = second_target_instance_url
+[restApiPeerInfo "readonly"]
+  url = first_target_instance_url
+  forwarder = false
+  receiver = true
 [http]
   user = username
   password = password
@@ -91,6 +94,14 @@ implementation.
     When set to `jgroups` or `provided` then all `peerInfo.*` sections are
     unnecessary and ignored.
 
+```main.forwarder```
+:   Whether this instance should forward commands to other instances. Defaults
+    to `true`.
+
+```main.receiver```
+:   Whether this instance should process commands from other instances. Defaults
+    to `true`.
+
 **Note:** For projects and groups reindexing, [scheduled indexer](https://gerrit-review.googlesource.com/Documentation/config-gerrit.html#scheduledIndexer) can be enabled with specific configurations.
 Example configurations:
 
@@ -147,7 +158,7 @@ Admins are advised to restrict access to the REST endpoints exposed by this plug
 :   Strategy to find other peers. Supported strategies are `static` or `jgroups`.
     Defaults to `jgroups`.
 * The `static` strategy allows to staticly configure the peer gerrit instance using
-the configuration parameter `peerInfo.static.url`.
+the configuration parameter `restApiPeerInfo.<peer name>.url`.
 * The `jgroups` strategy allows that a gerrit instance discovers the peer
 instance by using JGroups to send multicast messages. In this case the
 configuration parameters `peerInfo.jgroups.*` are used to control the sending of
@@ -156,8 +167,20 @@ over a JGroups multicast message. JGroups takes care to inform each cluster when
 a member joins or leaves the cluster.
 
 ```peerInfo.static.url```
-:   Specify the URL for the peer instance. If more than one peer instance is to be
-    configured, add as many url entries as necessary.
+:   **Deprecated** Specify the URL for the peer instance. If more than one peer instance is to be
+    configured, add as many url entries as necessary. Use `restApiPeerInfo` sections
+    instead. Peers configured using this option are assumed to be forwarders and
+    receivers.
+
+```restApiPeerInfo.<peer name>.url```
+:   Specify the URL for the peer instance.
+
+```restApiPeerInfo.<peer name>.forwarder```
+:   Whether the peer is forwarding events (default: `true`).
+
+```restApiPeerInfo.<peer name>.receiver```
+:   Whether the peer is receiving and processing events (default: `true`). If set
+    to `false`, commands will not be sent to this peer.
 
 ```peerInfo.jgroups.myUrl```
 :   The URL of this instance to be broadcast to other peers. Alternatively, this URL
