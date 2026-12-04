@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "631c8fb2_16f05db3",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/Configuration.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 272,
+      "author": {
+        "id": 1004034
+      },
+      "writtenOn": "2026-12-04T21:50:29Z",
+      "side": 1,
+      "message": "the same constant is already defined in Configuration, why do we need another one here ?",
+      "range": {
+        "startLine": 272,
+        "startChar": 21,
+        "endLine": 272,
+        "endChar": 45
+      },
+      "revId": "f57642d58e6b12e3559ab8416e4da918f8aeaca2",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    }
+  ]
+}
