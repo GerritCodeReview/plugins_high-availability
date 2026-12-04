@@ -14,4 +14,4 @@
 
 package com.ericsson.gerrit.plugins.highavailability.peers;
 
-public record PeerInfo(String directUrl) {}
+public record PeerInfo(String directUrl, boolean isReceiver, boolean isForwarder) {}
