@@ -33,7 +33,7 @@ class HttpModule extends ServletModule {
 
   @Override
   protected void configureServlets() {
-    if (config.main().transport() == Configuration.Transport.HTTP) {
+    if (config.main().isReceiver() && config.main().transport() == Configuration.Transport.HTTP) {
       install(new RestForwarderServletModule(config));
     }
     if (config.healthCheck().enabled()) {

@@ -168,7 +168,7 @@ public class RestForwardingContractTest extends ForwardingContractTestBase {
     when(cfg.http().retryInterval()).thenReturn(Duration.ofMillis(1));
     when(cfg.http().threadPoolSize()).thenReturn(2);
     Provider<Set<PeerInfo>> peers = mock(Provider.class);
-    when(peers.get()).thenReturn(ImmutableSet.of(new PeerInfo(PEER_URL)));
+    when(peers.get()).thenReturn(ImmutableSet.of(new PeerInfo(PEER_URL, true, true)));
     ForwarderMetricsRegistry metricsRegistry = mock(ForwarderMetricsRegistry.class);
     when(metricsRegistry.get(any())).thenReturn(mock(ForwarderMetrics.class));
 

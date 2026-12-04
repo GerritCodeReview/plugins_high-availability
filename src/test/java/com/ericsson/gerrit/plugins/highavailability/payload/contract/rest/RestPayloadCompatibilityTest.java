@@ -161,7 +161,7 @@ public class RestPayloadCompatibilityTest extends AbstractProcessorTest {
     when(cfg.http().retryInterval()).thenReturn(Duration.ofMillis(1));
     when(cfg.http().threadPoolSize()).thenReturn(2);
     Provider<Set<PeerInfo>> peers = mock(Provider.class);
-    when(peers.get()).thenReturn(ImmutableSet.of(new PeerInfo(PEER_URL)));
+    when(peers.get()).thenReturn(ImmutableSet.of(new PeerInfo(PEER_URL, true, true)));
     ForwarderMetricsRegistry forwarderMetrics = mock(ForwarderMetricsRegistry.class);
     when(forwarderMetrics.get(any())).thenReturn(mock(ForwarderMetrics.class));
     forwarder =

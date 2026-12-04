@@ -19,7 +19,6 @@ import com.google.inject.Inject;
 import com.google.inject.Provider;
 import com.google.inject.Singleton;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Singleton
 public class PluginConfigPeerInfoProvider implements Provider<Set<PeerInfo>> {
@@ -28,7 +27,7 @@ public class PluginConfigPeerInfoProvider implements Provider<Set<PeerInfo>> {
 
   @Inject
   PluginConfigPeerInfoProvider(Configuration cfg) {
-    peers = cfg.peerInfoStatic().urls().stream().map(PeerInfo::new).collect(Collectors.toSet());
+    peers = cfg.peerInfoStatic().peerInfos();
   }
 
   @Override
