@@ -23,13 +23,13 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.Configuration;
-import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.TestEvent;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.listeners.cache.Constants;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.HttpResponseHandler.HttpResult;
+import com.ericsson.gerrit.plugins.highavailability.index.ChangeIndexEvent;
 import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo;
+import com.ericsson.gerrit.plugins.highavailability.processor.handlers.index.TestEvent;
 import com.google.common.base.Joiner;
 import com.google.common.collect.ImmutableSet;
 import com.google.gerrit.entities.Account;
@@ -124,7 +124,7 @@ public class RestForwarderTest {
     when(configMock.http().retryInterval()).thenReturn(Duration.ofMillis(10));
     when(configMock.http().threadPoolSize()).thenReturn(2);
     peersMock = mock(Provider.class);
-    when(peersMock.get()).thenReturn(ImmutableSet.of(new PeerInfo(URL)));
+    when(peersMock.get()).thenReturn(ImmutableSet.of(new PeerInfo(URL, true, true)));
     when(metricsRegistry.get(any())).thenReturn(metrics);
     forwarder =
         new RestForwarder(

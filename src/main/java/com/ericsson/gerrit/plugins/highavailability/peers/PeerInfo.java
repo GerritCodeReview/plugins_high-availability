@@ -19,22 +19,37 @@ import java.util.Objects;
 public class PeerInfo {
 
   private final String directUrl;
+  private final boolean isReceiver;
+  private final boolean isForwarder;
 
-  public PeerInfo(String directUrl) {
+  public PeerInfo(String directUrl, boolean isReceiver, boolean isForwarder) {
     this.directUrl = directUrl;
+    this.isReceiver = isReceiver;
+    this.isForwarder = isForwarder;
   }
 
   public String getDirectUrl() {
     return directUrl;
   }
 
-  @Override
-  public int hashCode() {
-    return Objects.hash(directUrl);
+  public boolean isReceiver() {
+    return isReceiver;
+  }
+
+  public boolean isForwarder() {
+    return isForwarder;
   }
 
   @Override
-  public boolean equals(Object o) {
-    return (o instanceof PeerInfo) && Objects.equals(directUrl, ((PeerInfo) o).directUrl);
+  public int hashCode() {
+    return Objects.hash(directUrl, Boolean.valueOf(isForwarder), Boolean.valueOf(isReceiver));
+  }
+
+  @Override
+  public boolean equals(Object obj) {
+    PeerInfo other = (PeerInfo) obj;
+    return Objects.equals(directUrl, other.directUrl)
+        && isForwarder == other.isForwarder
+        && isReceiver == other.isReceiver;
   }
 }

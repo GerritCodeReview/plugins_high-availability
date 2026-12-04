@@ -57,7 +57,7 @@ public class JGroupsPeerInfoProviderTest {
     JChannel channel = new JChannelProvider(pluginConfigurationMock).get();
     jGroupsPeerInfoProvider =
         new JGroupsPeerInfoProvider(pluginConfigurationMock, finder, myUrlProviderTest, channel);
-    peerInfo = new PeerInfo("test message");
+    peerInfo = new PeerInfo("test message", true, true);
     channel.setName("testChannel");
   }
 
@@ -92,9 +92,9 @@ public class JGroupsPeerInfoProviderTest {
     IpAddress addr1 = new IpAddress("192.168.1.5:7800");
     IpAddress addr2 = new IpAddress("192.168.1.6:7800");
     IpAddress addr3 = new IpAddress("192.168.1.7:7800");
-    PeerInfo peer1 = new PeerInfo("URL1");
-    PeerInfo peer2 = new PeerInfo("URL2");
-    PeerInfo peer3 = new PeerInfo("URL3");
+    PeerInfo peer1 = new PeerInfo("URL1", true, true);
+    PeerInfo peer2 = new PeerInfo("URL2", true, true);
+    PeerInfo peer3 = new PeerInfo("URL3", true, true);
 
     receive(addr1, peer1);
     receive(addr2, peer2);

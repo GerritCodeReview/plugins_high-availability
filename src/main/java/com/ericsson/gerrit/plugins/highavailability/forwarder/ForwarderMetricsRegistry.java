@@ -14,6 +14,7 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder;
 
+import com.ericsson.gerrit.plugins.highavailability.payload.EventType;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import java.util.Arrays;

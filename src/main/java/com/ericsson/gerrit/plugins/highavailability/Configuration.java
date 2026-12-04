@@ -35,11 +35,10 @@ import java.nio.file.Paths;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 import org.eclipse.jgit.errors.ConfigInvalidException;
 import org.eclipse.jgit.lib.Config;
 import org.eclipse.jgit.storage.file.FileBasedConfig;
@@ -55,6 +54,9 @@ public class Configuration {
 
   // common parameter to peerInfo section
   static final String PEER_INFO_SECTION = "peerInfo";
+
+  // common parameter to restApiPeerInfo section
+  static final String REST_API_PEER_INFO_SECTION = "restApiPeerInfo";
 
   // common parameter to jgroups section
   static final String JGROUPS_SECTION = "jgroups";
@@ -217,10 +219,14 @@ public class Configuration {
     static final String SHARED_DIRECTORY_KEY = "sharedDirectory";
     static final String DEFAULT_SHARED_DIRECTORY = "shared";
     static final String TRANSPORT_KEY = "transport";
+    static final String FORWARDER_KEY = "forwarder";
+    static final String RECEIVER_KEY = "receiver";
     static final Transport DEFAULT_TRANSPORT = Transport.HTTP;
 
     private final Transport transport;
     private final Path sharedDirectory;
+    private final boolean forwarder;
+    private final boolean receiver;
 
     private Main(SitePaths site, Config cfg) {
       transport = cfg.getEnum(MAIN_SECTION, null, TRANSPORT_KEY, DEFAULT_TRANSPORT);
@@ -234,6 +240,8 @@ public class Configuration {
       } else {
         sharedDirectory = site.resolve(shared);
       }
+      forwarder = cfg.getBoolean(MAIN_SECTION, null, FORWARDER_KEY, true);
+      receiver = cfg.getBoolean(MAIN_SECTION, null, RECEIVER_KEY, true);
     }
 
     public Transport transport() {
@@ -242,6 +250,14 @@ public class Configuration {
 
     public Path sharedDirectory() {
       return sharedDirectory;
+    }
+
+    public boolean isForwarder() {
+      return forwarder;
+    }
+
+    public boolean isReceiver() {
+      return receiver;
     }
   }
 
@@ -318,21 +334,34 @@ public class Configuration {
   public static class PeerInfoStatic {
     static final String STATIC_SUBSECTION = PeerInfoStrategy.STATIC.name().toLowerCase();
     static final String URL_KEY = "url";
+    static final String FORWARDER_KEY = "forwarder";
+    static final String RECEIVER_KEY = "receiver";
 
-    private final Set<String> urls;
+    private final Set<com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo> peerInfos =
+        new HashSet<>();
 
     private PeerInfoStatic(Config cfg) {
-      urls =
-          Arrays.stream(cfg.getStringList(PEER_INFO_SECTION, STATIC_SUBSECTION, URL_KEY))
-              .filter(Objects::nonNull)
-              .filter(s -> !s.isEmpty())
-              .map(s -> CharMatcher.is('/').trimTrailingFrom(s))
-              .collect(Collectors.toSet());
-      log.atFine().log("Urls: %s", urls);
+      for (String subsection : cfg.getSubsections(REST_API_PEER_INFO_SECTION)) {
+        peerInfos.add(getPeerInfo(cfg, subsection));
+      }
+      // TODO: Remove after initial deprecation time
+      for (String url : cfg.getStringList(PEER_INFO_SECTION, STATIC_SUBSECTION, URL_KEY)) {
+        peerInfos.add(
+            new com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo(url, true, true));
+      }
     }
 
-    public Set<String> urls() {
-      return ImmutableSet.copyOf(urls);
+    private com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo getPeerInfo(
+        Config cfg, String peerName) {
+      String url = cfg.getString(REST_API_PEER_INFO_SECTION, peerName, URL_KEY);
+      boolean forwarder = cfg.getBoolean(REST_API_PEER_INFO_SECTION, peerName, FORWARDER_KEY, true);
+      boolean receiver = cfg.getBoolean(REST_API_PEER_INFO_SECTION, peerName, RECEIVER_KEY, true);
+      return new com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo(
+          url, forwarder, receiver);
+    }
+
+    public Set<com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo> peerInfos() {
+      return ImmutableSet.copyOf(peerInfos);
     }
   }
 
