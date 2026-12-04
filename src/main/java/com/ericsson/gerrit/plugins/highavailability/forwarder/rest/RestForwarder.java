@@ -15,12 +15,13 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
 import com.ericsson.gerrit.plugins.highavailability.Configuration;
-import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.Forwarder;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.listeners.cache.Constants;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.HttpResponseHandler.HttpResult;
+import com.ericsson.gerrit.plugins.highavailability.index.ChangeIndexEvent;
+import com.ericsson.gerrit.plugins.highavailability.payload.EventType;
+import com.ericsson.gerrit.plugins.highavailability.payload.rest.RestGson;
 import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Joiner;
@@ -244,6 +245,7 @@ public class RestForwarder implements Forwarder {
       Instant requestStart) {
     log.atFine().log("Scheduling forwarding of: %s %s %s", action, id, payload);
     return peerInfoProvider.get().stream()
+        .filter(peer -> peer.isReceiver())
         .map(
             peer ->
                 createRequest(method, eventType, peer, action, endpoint, id, payload, requestStart))
