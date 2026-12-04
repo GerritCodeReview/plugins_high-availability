@@ -62,6 +62,8 @@ import static com.google.common.truth.Truth.assertThat;
 import static org.junit.Assert.assertEquals;
 
 import com.ericsson.gerrit.plugins.highavailability.Configuration.PeerInfoStrategy;
+import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo;
+import com.ericsson.gerrit.plugins.highavailability.processor.ConfigurableAllowedEventListeners;
 import com.google.common.collect.ImmutableList;
 import com.google.gerrit.server.config.PluginConfigFactory;
 import com.google.gerrit.server.config.SitePaths;
@@ -128,11 +130,13 @@ public class ConfigurationTest {
 
   @Test
   public void testGetUrls() throws Exception {
-    assertThat(getConfiguration().peerInfoStatic().urls()).isEmpty();
+    assertThat(getConfiguration().peerInfoStatic().peerInfos()).isEmpty();
 
     globalPluginConfig.setStringList(PEER_INFO_SECTION, STATIC_SUBSECTION, URL_KEY, URLS);
-    assertThat(getConfiguration().peerInfoStatic().urls())
-        .containsAtLeastElementsIn(ImmutableList.of(URL, "http://anotherUrl"));
+    assertThat(getConfiguration().peerInfoStatic().peerInfos())
+        .containsAtLeastElementsIn(
+            ImmutableList.of(
+                new PeerInfo(URL, true, true), new PeerInfo("http://anotherUrl", true, true)));
   }
 
   @Test

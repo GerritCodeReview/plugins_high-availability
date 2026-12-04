@@ -33,9 +33,9 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Duration;
-import java.util.Arrays;
-import java.util.Objects;
+import java.util.HashSet;
 import java.util.Optional;
+import java.util.Set;
 import org.eclipse.jgit.errors.ConfigInvalidException;
 import org.eclipse.jgit.lib.Config;
 import org.eclipse.jgit.storage.file.FileBasedConfig;
@@ -64,6 +64,7 @@ public record Configuration(
   static final String BATCH_THREAD_POOL_SIZE_KEY = "batchThreadPoolSize";
   static final String MAX_TRIES_KEY = "maxTries";
   static final String PEER_INFO_SECTION = "peerInfo";
+  static final String REST_API_PEER_INFO_SECTION = "restApiPeerInfo";
   static final String JGROUPS_SECTION = "jgroups";
   static final String RETRY_INTERVAL_KEY = "retryInterval";
   static final String THREAD_POOL_SIZE_KEY = "threadPoolSize";
@@ -107,16 +108,21 @@ public record Configuration(
         new SharedRefDbConfiguration(cfg, pluginName));
   }
 
-  public record Main(Transport transport, Path sharedDirectory) {
+  public record Main(
+      Transport transport, Path sharedDirectory, boolean isForwarder, boolean isReceiver) {
     static final String MAIN_SECTION = "main";
     static final String SHARED_DIRECTORY_KEY = "sharedDirectory";
+    static final String FORWARDER_KEY = "forwarder";
+    static final String RECEIVER_KEY = "receiver";
 
     static final String DEFAULT_SHARED_DIRECTORY = "shared";
 
     Main(SitePaths site, Config cfg) {
       this(
           cfg.getEnum(MAIN_SECTION, null, "transport", Transport.HTTP),
-          resolveSharedDirectory(site, cfg));
+          resolveSharedDirectory(site, cfg),
+          cfg.getBoolean(MAIN_SECTION, null, FORWARDER_KEY, true),
+          cfg.getBoolean(MAIN_SECTION, null, RECEIVER_KEY, true));
     }
 
     private static Path resolveSharedDirectory(SitePaths site, Config cfg) {
@@ -154,18 +160,38 @@ public record Configuration(
     }
   }
 
-  public record PeerInfoStatic(ImmutableSet<String> urls) {
+  public record PeerInfoStatic(
+      ImmutableSet<com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo> peerInfos) {
     static final String STATIC_SUBSECTION = PeerInfoStrategy.STATIC.name().toLowerCase();
     static final String URL_KEY = "url";
+    static final String FORWARDER_KEY = "forwarder";
+    static final String RECEIVER_KEY = "receiver";
 
     PeerInfoStatic(Config cfg) {
-      this(
-          Arrays.stream(cfg.getStringList(PEER_INFO_SECTION, STATIC_SUBSECTION, URL_KEY))
-              .filter(Objects::nonNull)
-              .filter(s -> !s.isEmpty())
-              .map(s -> CharMatcher.is('/').trimTrailingFrom(s))
-              .collect(ImmutableSet.toImmutableSet()));
+      Set<com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo> peerInfos = new HashSet<>();
+      for (String subsection : cfg.getSubsections(REST_API_PEER_INFO_SECTION)) {
+        String url =
+            sanitizePeerUrl(cfg.getString(REST_API_PEER_INFO_SECTION, subsection, URL_KEY));
+        boolean forwarder =
+            cfg.getBoolean(REST_API_PEER_INFO_SECTION, subsection, FORWARDER_KEY, true);
+        boolean receiver =
+            cfg.getBoolean(REST_API_PEER_INFO_SECTION, subsection, RECEIVER_KEY, true);
+        peerInfos.add(
+            new com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo(
+                url, forwarder, receiver));
+      }
+      // TODO: Remove after initial deprecation time
+      for (String url : cfg.getStringList(PEER_INFO_SECTION, STATIC_SUBSECTION, URL_KEY)) {
+        peerInfos.add(
+            new com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo(
+                sanitizePeerUrl(url), true, true));
+      }
+      this(ImmutableSet.copyOf(peerInfos));
     }
+  }
+
+  private static String sanitizePeerUrl(String url) {
+    return CharMatcher.is('/').trimTrailingFrom(url);
   }
 
   public record PeerInfoJGroups(@Nullable String myUrl) {
