@@ -54,6 +54,8 @@ public class JGroupsPeerInfoProvider
   private final Configuration.JGroups jgroupsConfig;
   private final InetAddressFinder finder;
   private final String myUrl;
+  private final boolean isForwarder;
+  private final boolean isReceiver;
 
   private JChannel channel;
   private Map<Address, PeerInfo> peers = new ConcurrentHashMap<>();
@@ -68,20 +70,23 @@ public class JGroupsPeerInfoProvider
     this.finder = finder;
     this.myUrl = myUrlProvider.get();
     this.channel = channel;
+    this.isForwarder = pluginConfiguration.main().isForwarder();
+    this.isReceiver = pluginConfiguration.main().isReceiver();
   }
 
   @Override
   public void receive(Message msg) {
-    String url = (String) msg.getObject();
-    if (url == null) {
+    PeerInfo peerInfo = (PeerInfo) msg.getObject();
+    if (peerInfo == null) {
       return;
     }
     Address addr = msg.getSrc();
-    PeerInfo old = peers.put(addr, new PeerInfo(url));
+    PeerInfo old = peers.put(addr, peerInfo);
     if (old == null) {
-      log.atInfo().log("receive(): Add new peerInfo: %s", url);
+      log.atInfo().log("receive(): Add new peerInfo: %s", peerInfo.directUrl());
     } else {
-      log.atInfo().log("receive(): Update peerInfo: from %s to %s", old.directUrl(), url);
+      log.atInfo().log(
+          "receive(): Update peerInfo: from %s to %s", old.directUrl(), peerInfo.directUrl());
     }
   }
 
@@ -98,7 +103,7 @@ public class JGroupsPeerInfoProvider
     }
     if (view.size() > 1) {
       try {
-        channel.send(new ObjectMessage(null, myUrl));
+        channel.send(new ObjectMessage(null, new PeerInfo(myUrl, isReceiver, isForwarder)));
       } catch (Exception e) {
         // channel communication caused an error. Can't do much about it.
         log.atSevere().withCause(e).log(

@@ -15,8 +15,8 @@
 package com.ericsson.gerrit.plugins.highavailability;
 
 import com.ericsson.gerrit.plugins.highavailability.forwarder.Forwarder;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
+import com.ericsson.gerrit.plugins.highavailability.payload.commands.CommandsModule;
+import com.ericsson.gerrit.plugins.highavailability.processor.CommandProcessor;
 import com.google.gerrit.extensions.registration.DynamicItem;
 import com.google.inject.AbstractModule;
 
@@ -26,6 +26,6 @@ public class ApiModule extends AbstractModule {
   protected void configure() {
     DynamicItem.itemOf(binder(), Forwarder.class);
     DynamicItem.itemOf(binder(), CommandProcessor.class);
-    install(new ForwarderCommandsModule());
+    install(new CommandsModule());
   }
 }
