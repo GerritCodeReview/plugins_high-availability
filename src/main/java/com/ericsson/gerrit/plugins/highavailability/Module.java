@@ -14,24 +14,18 @@
 
 package com.ericsson.gerrit.plugins.highavailability;
 
-import com.ericsson.gerrit.plugins.highavailability.cache.CacheModule;
-import com.ericsson.gerrit.plugins.highavailability.event.EventModule;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.Forwarder;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderModule;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessorImpl;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.jgroups.JGroupsForwarderModule;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.RestForwarderModule;
 import com.ericsson.gerrit.plugins.highavailability.index.IndexModule;
-import com.ericsson.gerrit.plugins.highavailability.indexsync.IndexSyncModule;
 import com.ericsson.gerrit.plugins.highavailability.lock.FileBasedLockManager;
+import com.ericsson.gerrit.plugins.highavailability.payload.commands.CommandsModule;
 import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfoModule;
+import com.ericsson.gerrit.plugins.highavailability.peers.jgroups.JChannelProviderModule;
+import com.ericsson.gerrit.plugins.highavailability.processor.ProcessorModule;
+import com.ericsson.gerrit.plugins.highavailability.processor.jgroups.JGroupsProcessorModule;
 import com.gerritforge.gerrit.globalrefdb.validation.ProjectDeletedSharedDbCleanup;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.flogger.FluentLogger;
 import com.google.gerrit.extensions.events.ProjectDeletedListener;
-import com.google.gerrit.extensions.registration.DynamicItem;
 import com.google.gerrit.extensions.registration.DynamicSet;
 import com.google.gerrit.lifecycle.LifecycleModule;
 import com.google.gerrit.server.config.GerritServerConfig;
@@ -59,38 +53,29 @@ class Module extends LifecycleModule {
   protected void configure() {
     validateCacheConfiguration();
     install(new EnvModule());
-    install(new ForwarderModule());
     install(new FileBasedLockManager.Module());
+    install(new CommandsModule());
 
-    DynamicItem.bind(binder(), CommandProcessor.class).to(CommandProcessorImpl.class);
+    if (config.main().isForwarder()) {
+      install(new ForwarderModule(config));
+    }
+
+    if (config.main().isReceiver()) {
+      install(new ProcessorModule(config));
+    }
 
     switch (config.main().transport()) {
       case HTTP -> {
-        install(new RestForwarderModule());
         install(new PeerInfoModule(config.peerInfo().strategy()));
       }
       case JGROUPS -> {
-        install(new ForwarderCommandsModule());
-        install(new JGroupsForwarderModule());
+        install(new JChannelProviderModule());
+        install(new JGroupsProcessorModule(config));
       }
-      case PROVIDED -> {
-        // Bind default no-op implementation
-        // Transport will be provided by another plugin
-        DynamicItem.bind(binder(), Forwarder.class).to(NoForwarder.class);
-      }
-    }
-
-    if (config.cache().synchronize()) {
-      install(new CacheModule());
-    }
-    if (config.event().synchronize()) {
-      install(new EventModule());
+      case PROVIDED -> {}
     }
     if (config.index().synchronize()) {
       install(new IndexModule());
-      if (config.indexSync().enabled()) {
-        install(new IndexSyncModule());
-      }
     }
 
     if (config.sharedRefDb().getSharedRefDb().isEnabled()) {

@@ -15,7 +15,6 @@
 package com.ericsson.gerrit.plugins.highavailability.index;
 
 import com.ericsson.gerrit.plugins.highavailability.ChangeKey;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
 import com.google.common.flogger.FluentLogger;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.RefNames;
@@ -43,7 +42,7 @@ public class ChangeCheckerImpl implements ChangeChecker {
   private Optional<ChangeNotes> changeNotes = Optional.empty();
 
   public interface Factory {
-    ChangeChecker create(ChangeKey key);
+    ChangeCheckerImpl create(ChangeKey key);
   }
 
   @Inject

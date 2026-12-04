@@ -1,0 +1,33 @@
+<!--
+  Minimal TCP-based JGroups stack for unit/integration tests.
+  Both nodes bind on 127.0.0.1; TCPPING is used for static peer
+  discovery so the test can coordinate port assignment up front.
+-->
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="urn:org:jgroups"
+        xsi:schemaLocation="urn:org:jgroups
+            http://www.jgroups.org/schema/jgroups.xsd">
+
+  <TCP bind_addr="127.0.0.1"
+       bind_port="${test.jgroups.bind_port:7900}"
+       port_range="1"
+       thread_pool.min_threads="0"
+       thread_pool.max_threads="20"
+       thread_pool.keep_alive_time="5000"/>
+
+  <TCPPING async_discovery="true"
+           initial_hosts="${test.jgroups.initial_hosts:localhost[7900],localhost[7901]}"
+           port_range="1"/>
+
+  <MERGE3  min_interval="1000" max_interval="3000"/>
+  <FD_ALL3 timeout="5000" interval="1000"/>
+  <VERIFY_SUSPECT2 timeout="500"/>
+  <BARRIER/>
+  <pbcast.NAKACK2 use_mcast_xmit="false"/>
+  <UNICAST3/>
+  <pbcast.STABLE desired_avg_gossip="5000" max_bytes="4M"/>
+  <pbcast.GMS print_local_addr="false" join_timeout="2000"/>
+  <UFC  max_credits="2M" min_threshold="0.4"/>
+  <MFC  max_credits="2M" min_threshold="0.4"/>
+  <FRAG2 frag_size="60K"/>
+</config>
