@@ -22,6 +22,30 @@
       },
       "revId": "f57642d58e6b12e3559ab8416e4da918f8aeaca2",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "850595c0_2092ea6a",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/Configuration.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 272,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-07T10:27:30Z",
+      "side": 1,
+      "message": "This is how it was also in the old code: Thh `Http` class defined its own `DEFAULT_THREAD_POOL_SIZE`. Since this change is just a conversion to record(s) I kept everything else the same.",
+      "parentUuid": "631c8fb2_16f05db3",
+      "range": {
+        "startLine": 272,
+        "startChar": 21,
+        "endLine": 272,
+        "endChar": 45
+      },
+      "revId": "f57642d58e6b12e3559ab8416e4da918f8aeaca2",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
   ]
 }
