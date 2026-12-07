@@ -18,6 +18,24 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "6719fac4_5f20c9b8",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/ForwardedIndexChangeHandler.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 44,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-07T15:31:04Z",
+      "side": 1,
+      "message": "Agreed",
+      "parentUuid": "573ff950_04a630cf",
+      "revId": "6a80462862b63689b56e2490373329e454e297e8",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "6a58f1b1_9142e73d",
@@ -43,6 +61,30 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "d173e16c_5b4c75a4",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/ForwardedIndexChangeHandler.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 117,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-07T15:31:04Z",
+      "side": 1,
+      "message": "I see what you mean but there are a few subtleties:\n\nI\u0027d prefer not to give ChangeKey a method to produce the composite ID, though: ChangeKey is a forwarder-package deduplication key, and the \"project~changeId\" string is really a REST wire format. Teaching ChangeKey to produce it would pull a transport concern into a domain key.\n\nMy proposal would be to rather change ChangeCheckerImpl.Factory to take Project.NameKey + Change.Id as parameters. The composite String is only needed because Gerrit\u0027s ChangeFinder.findOne(String) requires it, so that conversion then happens exactly where it is forced: inside the ChangeCheckerImpl, right before the core API call. That removes the string-building from indexOnce and IndexEventHandler and ChangeKey stays untouched, knowing nothing about the REST based formatting.\n\nWDYT?",
+      "parentUuid": "6a58f1b1_9142e73d",
+      "range": {
+        "startLine": 113,
+        "startChar": 0,
+        "endLine": 117,
+        "endChar": 71
+      },
+      "revId": "6a80462862b63689b56e2490373329e454e297e8",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "4167027b_ee10901e",
         "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/ChangeKeyExtractor.java",
         "patchSetId": 4
@@ -54,6 +96,24 @@
       "writtenOn": "2026-12-07T10:50:43Z",
       "side": 1,
       "message": "Instead of a static helper class, you could consider an abstract base class for ChangeIndex handlers. Furtehr, ChangeKey could contain a method `from(String rawId)`.",
+      "revId": "6a80462862b63689b56e2490373329e454e297e8",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "76c231b2_b3e8e714",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/ChangeKeyExtractor.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 25,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-07T15:31:04Z",
+      "side": 1,
+      "message": "Regarding the ChangeKey.from(String rawId): it is the same argument like the previous comment, the ChangeKey shouldn\u0027t know about the REST wire-format.\n\nFor the abstract base class: the current abstract base class is AbstractIndexRestApiServlet which is also the base class for other entity types which do not use ChangeKey. Therefore a change specific extract method doesn\u0027t belong there. Introducing an intermediate abstract base class to store a utility method is not always considered a best practice: it limits usage of the utility method(s) to that hierarchy only. Unless we have more reasons to introduce an intermediate abstract base class I would keep the code in this change as-is.",
+      "parentUuid": "4167027b_ee10901e",
       "revId": "6a80462862b63689b56e2490373329e454e297e8",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
