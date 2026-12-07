@@ -1,0 +1,61 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "573ff950_04a630cf",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/ForwardedIndexChangeHandler.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 44,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-07T10:50:43Z",
+      "side": 1,
+      "message": "Not to be done as part of this series, but I believe that this should become part of the `Change` entity in core, since this format is now considered the canonical one.",
+      "revId": "6a80462862b63689b56e2490373329e454e297e8",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6a58f1b1_9142e73d",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/ForwardedIndexChangeHandler.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 117,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-07T10:50:43Z",
+      "side": 1,
+      "message": "I would propose to use ChangeKey as the parameter type. ChangeKey could then provide a method to get the composite ID in string format, e.g. just toString().",
+      "range": {
+        "startLine": 113,
+        "startChar": 0,
+        "endLine": 117,
+        "endChar": 71
+      },
+      "revId": "6a80462862b63689b56e2490373329e454e297e8",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4167027b_ee10901e",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/ChangeKeyExtractor.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 25,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-07T10:50:43Z",
+      "side": 1,
+      "message": "Instead of a static helper class, you could consider an abstract base class for ChangeIndex handlers. Furtehr, ChangeKey could contain a method `from(String rawId)`.",
+      "revId": "6a80462862b63689b56e2490373329e454e297e8",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    }
+  ]
+}
