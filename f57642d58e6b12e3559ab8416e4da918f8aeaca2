@@ -46,6 +46,30 @@
       },
       "revId": "f57642d58e6b12e3559ab8416e4da918f8aeaca2",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "5800b748_3fc84590",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/Configuration.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 272,
+      "author": {
+        "id": 1004034
+      },
+      "writtenOn": "2026-12-07T11:46:17Z",
+      "side": 1,
+      "message": "ack",
+      "parentUuid": "850595c0_2092ea6a",
+      "range": {
+        "startLine": 272,
+        "startChar": 21,
+        "endLine": 272,
+        "endChar": 45
+      },
+      "revId": "f57642d58e6b12e3559ab8416e4da918f8aeaca2",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
   ]
 }
