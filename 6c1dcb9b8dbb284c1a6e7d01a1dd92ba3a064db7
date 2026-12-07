@@ -16,6 +16,24 @@
       "message": "Why not change the inconsistent command as well? Would that break serialization/deserialization?",
       "revId": "6c1dcb9b8dbb284c1a6e7d01a1dd92ba3a064db7",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "2d09ab32_4a2cdd22",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/jgroups/JGroupsForwarder.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 137,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-07T11:21:03Z",
+      "side": 1,
+      "message": "Nevermind, saw the next change",
+      "parentUuid": "6d6cebc2_d1d8d795",
+      "revId": "6c1dcb9b8dbb284c1a6e7d01a1dd92ba3a064db7",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
   ]
 }
