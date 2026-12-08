@@ -15,59 +15,55 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
 import static com.google.common.net.MediaType.JSON_UTF_8;
-import static javax.servlet.http.HttpServletResponse.SC_BAD_REQUEST;
-import static javax.servlet.http.HttpServletResponse.SC_NO_CONTENT;
-import static javax.servlet.http.HttpServletResponse.SC_UNSUPPORTED_MEDIA_TYPE;
 
 import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedEventHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.Command;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.PostEvent;
 import com.google.common.net.MediaType;
+import com.google.gerrit.extensions.restapi.BadRequestException;
+import com.google.gerrit.extensions.restapi.RestApiException;
 import com.google.gerrit.server.events.Event;
 import com.google.gson.Gson;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import java.io.IOException;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 
 @Singleton
 class EventRestApiServlet extends AbstractRestApiServlet {
   private static final long serialVersionUID = -1L;
 
-  private final ForwardedEventHandler forwardedEventHandler;
+  public static class UnsupportedMediaTypeException extends RestApiException {
+    private static final long serialVersionUID = 1L;
+
+    public UnsupportedMediaTypeException(String msg) {
+      super(msg);
+    }
+  }
+
   private final Gson gson;
 
   @Inject
   EventRestApiServlet(
-      ForwardedEventHandler forwardedEventHandler,
-      @RestGson Gson gson,
-      ProcessorMetricsRegistry metricRegistry) {
-    super(metricRegistry, EventType.EVENT_SENT, null);
-    this.forwardedEventHandler = forwardedEventHandler;
+      @RestGson Gson gson, ProcessorMetricsRegistry metricRegistry, CommandProcessor processor) {
+    super(metricRegistry, EventType.EVENT_SENT, null, processor);
     this.gson = gson;
   }
 
   @Override
-  protected boolean processPostRequest(HttpServletRequest req, HttpServletResponse rsp) {
+  public Command getPostCommand(HttpServletRequest req) throws RestApiException {
     try {
       if (!MediaType.parse(req.getContentType()).is(JSON_UTF_8)) {
-        sendError(rsp, SC_UNSUPPORTED_MEDIA_TYPE, "Expecting " + JSON_UTF_8 + " content type");
-        return false;
+        throw new UnsupportedMediaTypeException("Expecting " + JSON_UTF_8 + " content type");
       }
       String body = readRequestBody(req);
       ForwardedMessageLogger.log(req, body);
-      Event event = getEventFromRequest(body);
-      rsp.setStatus(SC_NO_CONTENT);
-      forwardedEventHandler.dispatch(event);
-      return true;
+      Event event = gson.fromJson(body, Event.class);
+      return new PostEvent(event, getEventCreatedOnFromHeader(req));
     } catch (IOException e) {
-      sendError(rsp, SC_BAD_REQUEST, e.getMessage());
-      return false;
+      throw new BadRequestException("Unable to parse forwarded event request body", e);
     }
-  }
-
-  private Event getEventFromRequest(String body) {
-    return gson.fromJson(body, Event.class);
   }
 }
