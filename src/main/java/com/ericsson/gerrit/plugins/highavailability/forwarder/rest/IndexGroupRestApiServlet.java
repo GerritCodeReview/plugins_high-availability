@@ -15,30 +15,36 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
 import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexGroupHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.Command;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.IndexGroup;
 import com.google.gerrit.entities.AccountGroup;
+import com.google.gerrit.extensions.restapi.BadRequestException;
+import com.google.gerrit.extensions.restapi.RestApiException;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import java.io.IOException;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 
 @Singleton
-class IndexGroupRestApiServlet extends AbstractIndexRestApiServlet {
+class IndexGroupRestApiServlet extends AbstractRestApiServlet {
   private static final long serialVersionUID = -1L;
 
-  private final ForwardedIndexGroupHandler handler;
-
   @Inject
-  IndexGroupRestApiServlet(
-      ForwardedIndexGroupHandler handler, ProcessorMetricsRegistry metricRegistry) {
-    super(IndexName.GROUP, metricRegistry, EventType.INDEX_GROUP_UPDATE, null);
-    this.handler = handler;
+  IndexGroupRestApiServlet(ProcessorMetricsRegistry metricRegistry, CommandProcessor processor) {
+    super(metricRegistry, EventType.INDEX_GROUP_UPDATE, null, processor);
   }
 
   @Override
-  protected boolean processPostRequest(HttpServletRequest req, HttpServletResponse rsp) {
+  public Command getPostCommand(HttpServletRequest req) throws RestApiException {
     AccountGroup.UUID uuid = AccountGroup.uuid(extractRawId(req));
-    return process(req, rsp, _ -> handler.index(uuid));
+    try {
+      String body = readRequestBody(req);
+      ForwardedMessageLogger.log(req, body);
+      return new IndexGroup(uuid.get(), getEventCreatedOnFromHeader(req));
+    } catch (IOException e) {
+      throw new BadRequestException("Unable to read forwarded IndexGroup request body", e);
+    }
   }
 }

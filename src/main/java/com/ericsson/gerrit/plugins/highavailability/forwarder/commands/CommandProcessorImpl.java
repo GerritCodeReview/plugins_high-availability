@@ -27,6 +27,7 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedProjectLi
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.CacheKeyJsonParser;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.flogger.FluentLogger;
 import com.google.gerrit.entities.Account;
@@ -51,6 +52,7 @@ public class CommandProcessorImpl implements CommandProcessor {
   private final ForwardedEventHandler eventHandler;
   private final ForwardedProjectListUpdateHandler projectListUpdateHandler;
   private final ProcessorMetricsRegistry metricRegistry;
+  private final CacheKeyJsonParser cacheKeyJsonParser;
 
   @Inject
   @VisibleForTesting
@@ -63,7 +65,8 @@ public class CommandProcessorImpl implements CommandProcessor {
       ForwardedCacheEvictionHandler cacheEvictionHandler,
       ForwardedEventHandler eventHandler,
       ForwardedProjectListUpdateHandler projectListUpdateHandler,
-      ProcessorMetricsRegistry metricRegistry) {
+      ProcessorMetricsRegistry metricRegistry,
+      CacheKeyJsonParser cacheKeyJsonParser) {
     this.indexChangeHandler = indexChangeHandler;
     this.indexBatchChangeHandler = indexBatchChangeHandler;
     this.indexAccountHandler = indexAccountHandler;
@@ -73,6 +76,7 @@ public class CommandProcessorImpl implements CommandProcessor {
     this.eventHandler = eventHandler;
     this.projectListUpdateHandler = projectListUpdateHandler;
     this.metricRegistry = metricRegistry;
+    this.cacheKeyJsonParser = cacheKeyJsonParser;
   }
 
   @Override
@@ -101,7 +105,10 @@ public class CommandProcessorImpl implements CommandProcessor {
                 indexAccountHandler.index(Account.id(indexAccount.getId()));
             case EvictCache evictCache -> {
               cacheEvictionHandler.evict(
-                  CacheEntry.from(evictCache.getCacheName(), evictCache.getKeyJson()));
+                  CacheEntry.from(
+                      evictCache.getCacheName(),
+                      cacheKeyJsonParser.fromJson(
+                          evictCache.getCacheName(), evictCache.getKeyJson())));
               yield CompletableFuture.completedFuture(new Result(true));
             }
             case PostEvent postEvent -> {
@@ -125,7 +132,9 @@ public class CommandProcessorImpl implements CommandProcessor {
           };
     } catch (Exception e) {
       log.atSevere().withCause(e).log("Error processing command %s", cmd);
-      result = CompletableFuture.completedFuture(new Result(false, "Error processing command", e));
+      result =
+          CompletableFuture.completedFuture(
+              new Result(false, String.format("Error processing command: %s", e.getMessage()), e));
     }
 
     return result.whenComplete(

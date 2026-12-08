@@ -48,6 +48,7 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.IndexGrou
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.IndexProject;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.PostEvent;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.RemoveFromProjectList;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.CacheKeyJsonParser;
 import com.google.gerrit.entities.Account;
 import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Change;
@@ -86,6 +87,7 @@ public class MessageProcessorTest {
 
   @Mock ProcessorMetrics processorMetrics;
   @Mock ProcessorMetricsRegistry metricsRegistry;
+  @Mock CacheKeyJsonParser cacheKeyJsonParser;
 
   private List<Object> allHandlers = new ArrayList<>();
 
@@ -131,7 +133,8 @@ public class MessageProcessorTest {
                 cacheEvictionHandler,
                 eventHandler,
                 projectListUpdateHandler,
-                metricsRegistry));
+                metricsRegistry,
+                cacheKeyJsonParser));
   }
 
   private <T> T createHandlerMock(Class<T> handlerClass) {
@@ -200,8 +203,7 @@ public class MessageProcessorTest {
     EvictCache cmd = new EvictCache(CACHE, KEY_JSON, Instant.now());
     assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd))))
         .isEqualTo(new Result(true));
-    CacheEntry e = CacheEntry.from(CACHE, KEY_JSON);
-    verify(cacheEvictionHandler, times(1)).evict(e);
+    verify(cacheEvictionHandler, times(1)).evict(CacheEntry.from(CACHE, 100));
     verifyOtherHandlersNotUsed(cacheEvictionHandler);
   }
 

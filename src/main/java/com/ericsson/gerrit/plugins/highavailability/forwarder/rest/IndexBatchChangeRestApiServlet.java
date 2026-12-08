@@ -16,33 +16,42 @@ package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
 import com.ericsson.gerrit.plugins.highavailability.ChangeKey;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexBatchChangeHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.Command;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.IndexChange;
+import com.google.gerrit.extensions.restapi.BadRequestException;
+import com.google.gerrit.extensions.restapi.RestApiException;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import java.io.IOException;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 
 @Singleton
-class IndexBatchChangeRestApiServlet extends AbstractIndexRestApiServlet {
+class IndexBatchChangeRestApiServlet extends AbstractRestApiServlet {
   private static final long serialVersionUID = -1L;
 
-  private final ForwardedIndexBatchChangeHandler handler;
   private final ChangeIndexEventParser parser;
 
   @Inject
   IndexBatchChangeRestApiServlet(
-      ForwardedIndexBatchChangeHandler handler,
-      ChangeIndexEventParser parser,
-      ProcessorMetricsRegistry metricRegistry) {
-    super(IndexName.CHANGE, metricRegistry, EventType.INDEX_CHANGE_UPDATE_BATCH, null);
-    this.handler = handler;
+      ProcessorMetricsRegistry metricRegistry,
+      CommandProcessor processor,
+      ChangeIndexEventParser parser) {
+    super(metricRegistry, EventType.INDEX_CHANGE_UPDATE, null, processor);
     this.parser = parser;
   }
 
   @Override
-  protected boolean processPostRequest(HttpServletRequest req, HttpServletResponse rsp) {
-    ChangeKey key = ChangeKeyExtractor.extract(req);
-    return process(req, rsp, body -> handler.index(key.project(), key.id(), parser.parse(body)));
+  public Command getPostCommand(HttpServletRequest req) throws RestApiException {
+    ChangeKey id = ChangeKeyExtractor.extract(req);
+    try {
+      String body = readRequestBody(req);
+      ForwardedMessageLogger.log(req, body);
+      return new IndexChange.BatchUpdate(id.project().get(), id.id().get(), parser.parse(body));
+    } catch (IOException e) {
+      throw new BadRequestException(
+          "Unable to read forwarded IndexChange.BatchUpdate request body", e);
+    }
   }
 }
