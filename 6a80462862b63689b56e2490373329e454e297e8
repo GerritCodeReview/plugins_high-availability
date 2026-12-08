@@ -83,6 +83,30 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "7ec6d070_0b82064a",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/ForwardedIndexChangeHandler.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 117,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-08T11:15:05Z",
+      "side": 1,
+      "message": "Thinking again about it I actually agreed with your proposal, except that the ChangeKey record is not responsible for the composite key format, as discussed in my previous comment.",
+      "parentUuid": "d173e16c_5b4c75a4",
+      "range": {
+        "startLine": 113,
+        "startChar": 0,
+        "endLine": 117,
+        "endChar": 71
+      },
+      "revId": "6a80462862b63689b56e2490373329e454e297e8",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "4167027b_ee10901e",
