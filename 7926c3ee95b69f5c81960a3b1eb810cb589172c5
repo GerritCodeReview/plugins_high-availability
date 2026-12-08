@@ -34,6 +34,24 @@
       "parentUuid": "fefe8573_cf6cd8bd",
       "revId": "7926c3ee95b69f5c81960a3b1eb810cb589172c5",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b89804fc_2124da09",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/IndexBatchChangeRestApiServlet.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 52,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-08T10:03:00Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "e81f895a_c30c23e5",
+      "revId": "7926c3ee95b69f5c81960a3b1eb810cb589172c5",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
   ]
 }
