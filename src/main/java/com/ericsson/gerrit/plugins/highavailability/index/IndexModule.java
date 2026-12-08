@@ -15,6 +15,7 @@
 package com.ericsson.gerrit.plugins.highavailability.index;
 
 import com.ericsson.gerrit.plugins.highavailability.ExecutorProvider;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
 import com.google.gerrit.extensions.events.AccountIndexedListener;
 import com.google.gerrit.extensions.events.ChangeIndexedListener;
 import com.google.gerrit.extensions.events.GroupIndexedListener;
@@ -30,7 +31,7 @@ public class IndexModule extends LifecycleModule {
 
   @Override
   protected void configure() {
-    bind(new TypeLiteral<FailsafeExecutor<Boolean>>() {})
+    bind(new TypeLiteral<FailsafeExecutor<Result>>() {})
         .annotatedWith(ForwardedIndexExecutor.class)
         .toProvider(ForwardedIndexFailsafeExecutorProvider.class)
         .in(Scopes.SINGLETON);
@@ -40,7 +41,7 @@ public class IndexModule extends LifecycleModule {
         .in(Scopes.SINGLETON);
     listener().to(ForwardedIndexExecutorProvider.class);
 
-    bind(new TypeLiteral<FailsafeExecutor<Boolean>>() {})
+    bind(new TypeLiteral<FailsafeExecutor<Result>>() {})
         .annotatedWith(ForwardedBatchIndexExecutor.class)
         .toProvider(ForwardedBatchIndexFailsafeExecutorProvider.class)
         .in(Scopes.SINGLETON);

@@ -26,6 +26,7 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexProj
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedProjectListUpdateHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.flogger.FluentLogger;
 import com.google.gerrit.entities.Account;
@@ -75,11 +76,11 @@ public class CommandProcessorImpl implements CommandProcessor {
   }
 
   @Override
-  public CompletableFuture<Boolean> handle(Command cmd) {
+  public CompletableFuture<Result> handle(Command cmd) {
     ProcessorMetrics metrics = metricRegistry.get(cmd.type);
     Instant startTime = Instant.now();
 
-    CompletableFuture<Boolean> result;
+    CompletableFuture<Result> result;
     try {
       result =
           switch (cmd) {
@@ -101,19 +102,19 @@ public class CommandProcessorImpl implements CommandProcessor {
             case EvictCache evictCache -> {
               cacheEvictionHandler.evict(
                   CacheEntry.from(evictCache.getCacheName(), evictCache.getKeyJson()));
-              yield CompletableFuture.completedFuture(true);
+              yield CompletableFuture.completedFuture(new Result(true));
             }
             case PostEvent postEvent -> {
               eventHandler.dispatch(postEvent.getEvent());
-              yield CompletableFuture.completedFuture(true);
+              yield CompletableFuture.completedFuture(new Result(true));
             }
             case AddToProjectList addToProjectList -> {
               projectListUpdateHandler.update(addToProjectList.getProjectName(), false);
-              yield CompletableFuture.completedFuture(true);
+              yield CompletableFuture.completedFuture(new Result(true));
             }
             case RemoveFromProjectList removeFromProjectList -> {
               projectListUpdateHandler.update(removeFromProjectList.getProjectName(), true);
-              yield CompletableFuture.completedFuture(true);
+              yield CompletableFuture.completedFuture(new Result(true));
             }
             case IndexProject indexProject ->
                 indexProjectHandler.index(Project.nameKey(indexProject.getProjectName()));
@@ -124,7 +125,7 @@ public class CommandProcessorImpl implements CommandProcessor {
           };
     } catch (Exception e) {
       log.atSevere().withCause(e).log("Error processing command %s", cmd);
-      result = CompletableFuture.completedFuture(false);
+      result = CompletableFuture.completedFuture(new Result(false, "Error processing command", e));
     }
 
     return result.whenComplete(

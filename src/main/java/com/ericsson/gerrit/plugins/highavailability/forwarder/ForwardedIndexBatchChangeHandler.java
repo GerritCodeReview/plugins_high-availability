@@ -14,6 +14,7 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder;
 
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
 import com.ericsson.gerrit.plugins.highavailability.index.ChangeCheckerImpl.Factory;
 import com.ericsson.gerrit.plugins.highavailability.index.ForwardedBatchIndexExecutor;
 import com.google.gerrit.server.index.change.ChangeIndexer;
@@ -28,7 +29,7 @@ public class ForwardedIndexBatchChangeHandler extends ForwardedIndexChangeHandle
   @Inject
   ForwardedIndexBatchChangeHandler(
       ChangeIndexer indexer,
-      @ForwardedBatchIndexExecutor FailsafeExecutor<Boolean> indexExecutor,
+      @ForwardedBatchIndexExecutor FailsafeExecutor<Result> indexExecutor,
       OneOffRequestContext oneOffCtx,
       Factory changeCheckerFactory) {
     super(indexer, indexExecutor, oneOffCtx, changeCheckerFactory);

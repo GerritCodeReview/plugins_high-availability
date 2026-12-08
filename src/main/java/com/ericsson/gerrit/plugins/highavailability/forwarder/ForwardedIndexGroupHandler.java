@@ -14,6 +14,7 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder;
 
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
 import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.server.index.group.GroupIndexer;
 import com.google.inject.Inject;
@@ -35,7 +36,7 @@ public class ForwardedIndexGroupHandler extends ForwardedIndexingHandler<Account
     this.indexer = indexer;
   }
 
-  public CompletableFuture<Boolean> index(AccountGroup.UUID uuid) throws Exception {
+  public CompletableFuture<Result> index(AccountGroup.UUID uuid) throws Exception {
     return withInFlightGuard(
         uuid,
         () ->
@@ -48,7 +49,7 @@ public class ForwardedIndexGroupHandler extends ForwardedIndexingHandler<Account
                     log.atFine().log("Group %s could not be indexed", uuid);
                     throw e;
                   }
-                  return CompletableFuture.completedFuture(true);
+                  return CompletableFuture.completedFuture(new Result(true));
                 }));
   }
 }

@@ -14,6 +14,7 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder;
 
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
 import com.google.gerrit.entities.Account;
 import com.google.gerrit.server.index.account.AccountIndexer;
 import com.google.inject.Inject;
@@ -35,7 +36,7 @@ public class ForwardedIndexAccountHandler extends ForwardedIndexingHandler<Accou
     this.indexer = indexer;
   }
 
-  public CompletableFuture<Boolean> index(Account.Id id) throws Exception {
+  public CompletableFuture<Result> index(Account.Id id) throws Exception {
     return withInFlightGuard(
         id,
         () ->
@@ -48,7 +49,7 @@ public class ForwardedIndexAccountHandler extends ForwardedIndexingHandler<Accou
                     log.atFine().log("Account %s failed to be indexed", id);
                     throw e;
                   }
-                  return CompletableFuture.completedFuture(true);
+                  return CompletableFuture.completedFuture(new Result(true));
                 }));
   }
 }

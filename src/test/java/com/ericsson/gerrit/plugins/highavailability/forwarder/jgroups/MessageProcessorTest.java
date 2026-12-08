@@ -37,6 +37,7 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedProjectLi
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.AddToProjectList;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessorImpl;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.DeleteAllProjectChangesFromIndex;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.EvictCache;
@@ -104,16 +105,19 @@ public class MessageProcessorTest {
     projectListUpdateHandler = createHandlerMock(ForwardedProjectListUpdateHandler.class);
 
     when(indexChangeHandler.index(any(), any(), any()))
-        .thenReturn(CompletableFuture.completedFuture(true));
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
     when(indexChangeHandler.delete(any(), any()))
-        .thenReturn(CompletableFuture.completedFuture(true));
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
     when(indexChangeHandler.deleteAllForProject(any()))
-        .thenReturn(CompletableFuture.completedFuture(true));
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
     when(indexBatchChangeHandler.index(any(), any(), any()))
-        .thenReturn(CompletableFuture.completedFuture(true));
-    when(indexAccountHandler.index(any())).thenReturn(CompletableFuture.completedFuture(true));
-    when(indexGroupHandler.index(any())).thenReturn(CompletableFuture.completedFuture(true));
-    when(indexProjectHandler.index(any())).thenReturn(CompletableFuture.completedFuture(true));
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
+    when(indexAccountHandler.index(any()))
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
+    when(indexGroupHandler.index(any()))
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
+    when(indexProjectHandler.index(any()))
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
 
     processor =
         new JGroupsMessageProcessor(
