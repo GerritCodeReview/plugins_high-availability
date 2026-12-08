@@ -16,6 +16,7 @@ package com.ericsson.gerrit.plugins.highavailability.index;
 
 import com.ericsson.gerrit.plugins.highavailability.Configuration;
 import com.ericsson.gerrit.plugins.highavailability.ExecutorProvider;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
 import com.google.common.flogger.FluentLogger;
 import com.google.inject.Inject;
 import com.google.inject.Provider;
@@ -26,7 +27,7 @@ import dev.failsafe.RetryPolicy;
 import java.io.IOException;
 
 @Singleton
-public class ForwardedIndexFailsafeExecutorProvider implements Provider<FailsafeExecutor<Boolean>> {
+public class ForwardedIndexFailsafeExecutorProvider implements Provider<FailsafeExecutor<Result>> {
   protected static final FluentLogger log = FluentLogger.forEnclosingClass();
   private final Configuration cfg;
   private final ExecutorProvider indexExecutorProvider;
@@ -39,9 +40,9 @@ public class ForwardedIndexFailsafeExecutorProvider implements Provider<Failsafe
   }
 
   @Override
-  public FailsafeExecutor<Boolean> get() {
-    RetryPolicy<Boolean> retryPolicy =
-        RetryPolicy.<Boolean>builder()
+  public FailsafeExecutor<Result> get() {
+    RetryPolicy<Result> retryPolicy =
+        RetryPolicy.<Result>builder()
             .withMaxAttempts(cfg.index().maxTries())
             .withDelay(cfg.index().retryInterval())
             .onRetry(e -> log.atFine().log("Retrying event %s", e))
@@ -49,7 +50,7 @@ public class ForwardedIndexFailsafeExecutorProvider implements Provider<Failsafe
                 e ->
                     log.atWarning().log(
                         "%d index retries exceeded for event %s", cfg.index().maxTries(), e))
-            .handleResult(false)
+            .handleResultIf(res -> !res.success())
             .abortOn(IOException.class)
             .build();
     return Failsafe.with(retryPolicy).with(indexExecutorProvider.get());

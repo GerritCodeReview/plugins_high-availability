@@ -27,6 +27,7 @@ import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.ChangeKey;
 import com.ericsson.gerrit.plugins.highavailability.Configuration;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
 import com.ericsson.gerrit.plugins.highavailability.index.ChangeChecker;
 import com.ericsson.gerrit.plugins.highavailability.index.ChangeCheckerImpl;
 import com.ericsson.gerrit.plugins.highavailability.index.ForwardedIndexExecutorProvider;
@@ -86,7 +87,7 @@ public class ForwardedIndexChangeHandlerTest {
     when(configMock.index().retryInterval()).thenReturn(Duration.ofMillis(10));
     when(changeCheckerFactoryMock.create(any())).thenReturn(changeCheckerAbsentMock);
     when(indexExecutorProviderMock.get()).thenReturn(Executors.newScheduledThreadPool(2));
-    FailsafeExecutor<Boolean> indexExecutor =
+    FailsafeExecutor<Result> indexExecutor =
         new ForwardedIndexFailsafeExecutorProvider(configMock, indexExecutorProviderMock).get();
     handler =
         new ForwardedIndexChangeHandler(
@@ -279,7 +280,7 @@ public class ForwardedIndexChangeHandlerTest {
         .when(indexerMock)
         .reindexIfStale(any(Project.NameKey.class), any(Change.Id.class));
 
-    CompletableFuture<Boolean> future = handler.index(projectName, id, newEvent());
+    CompletableFuture<Result> future = handler.index(projectName, id, newEvent());
     taskRunning.await(10, SECONDS);
     assertThat(Context.isForwardedEvent()).isFalse();
     taskCanFinish.countDown();
@@ -301,7 +302,7 @@ public class ForwardedIndexChangeHandlerTest {
         .when(indexerMock)
         .reindexIfStale(any(Project.NameKey.class), any(Change.Id.class));
 
-    CompletableFuture<Boolean> firstFuture = handler.index(projectName, id, newEvent());
+    CompletableFuture<Result> firstFuture = handler.index(projectName, id, newEvent());
     taskRunning.await(10, SECONDS);
 
     assertThrows(InFlightIndexedException.class, () -> handler.index(projectName, id, newEvent()));

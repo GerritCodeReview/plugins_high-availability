@@ -26,7 +26,9 @@ import com.ericsson.gerrit.plugins.highavailability.Configuration;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.Forwarder.Result;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
+import com.google.common.flogger.FluentLogger;
 import com.google.gerrit.server.events.EventGsonProvider;
 import com.google.gerrit.server.git.WorkQueue;
 import com.google.gson.Gson;
@@ -53,8 +55,8 @@ public class JGroupsForwarderTest {
 
   private static final Address A1 = new UUID(1, 1);
   private static final Address A2 = new UUID(2, 2);
-  private static final Rsp<Object> RSP_OK = new Rsp<>(true);
-  private static final Rsp<Object> RSP_FAIL = new Rsp<>(false);
+  private static final Rsp<Object> RSP_OK = new Rsp<>(new CommandProcessor.Result(true));
+  private static final Rsp<Object> RSP_FAIL = new Rsp<>(new CommandProcessor.Result(false));
 
   private MessageDispatcher dispatcher;
   private JGroupsForwarder forwarder;

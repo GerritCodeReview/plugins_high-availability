@@ -14,6 +14,7 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder;
 
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
 import com.google.gerrit.entities.Project;
 import com.google.gerrit.index.project.ProjectIndexer;
 import com.google.inject.Inject;
@@ -35,7 +36,7 @@ public class ForwardedIndexProjectHandler extends ForwardedIndexingHandler<Proje
     this.indexer = indexer;
   }
 
-  public CompletableFuture<Boolean> index(Project.NameKey projectName) throws Exception {
+  public CompletableFuture<Result> index(Project.NameKey projectName) throws Exception {
     return withInFlightGuard(
         projectName,
         () ->
@@ -43,7 +44,7 @@ public class ForwardedIndexProjectHandler extends ForwardedIndexingHandler<Proje
                 () -> {
                   indexer.index(projectName);
                   log.atFine().log("Project %s successfully indexed", projectName);
-                  return CompletableFuture.completedFuture(true);
+                  return CompletableFuture.completedFuture(new Result(true));
                 }));
   }
 }
