@@ -16,6 +16,24 @@
       "message": "Could this not go into a abstract base class, since it is the same as in the other change index servlet?",
       "revId": "7926c3ee95b69f5c81960a3b1eb810cb589172c5",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e81f895a_c30c23e5",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/IndexBatchChangeRestApiServlet.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 52,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-08T10:02:40Z",
+      "side": 1,
+      "message": "It could... However, the parseBody method gets moved into the ChangeIndexEventParser class introduced in the next change and that would then leave the newly introduced intermediate abstract base class empty.",
+      "parentUuid": "fefe8573_cf6cd8bd",
+      "revId": "7926c3ee95b69f5c81960a3b1eb810cb589172c5",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
   ]
 }
