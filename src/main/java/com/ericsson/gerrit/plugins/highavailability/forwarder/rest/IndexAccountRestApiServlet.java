@@ -15,30 +15,36 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
 import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexAccountHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.Command;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.IndexAccount;
 import com.google.gerrit.entities.Account;
+import com.google.gerrit.extensions.restapi.BadRequestException;
+import com.google.gerrit.extensions.restapi.RestApiException;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import java.io.IOException;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 
 @Singleton
-class IndexAccountRestApiServlet extends AbstractIndexRestApiServlet {
+class IndexAccountRestApiServlet extends AbstractRestApiServlet {
   private static final long serialVersionUID = -1L;
 
-  private final ForwardedIndexAccountHandler handler;
-
   @Inject
-  IndexAccountRestApiServlet(
-      ForwardedIndexAccountHandler handler, ProcessorMetricsRegistry metricRegistry) {
-    super(IndexName.ACCOUNT, metricRegistry, EventType.INDEX_ACCOUNT_UPDATE, null);
-    this.handler = handler;
+  IndexAccountRestApiServlet(ProcessorMetricsRegistry metricRegistry, CommandProcessor processor) {
+    super(metricRegistry, EventType.INDEX_ACCOUNT_UPDATE, null, processor);
   }
 
   @Override
-  protected boolean processPostRequest(HttpServletRequest req, HttpServletResponse rsp) {
+  public Command getCommand(HttpServletRequest req) throws RestApiException {
     Account.Id id = Account.id(Integer.parseInt(extractRawId(req)));
-    return process(req, rsp, _ -> handler.index(id));
+    try {
+      String body = readRequestBody(req);
+      ForwardedMessageLogger.log(req, body);
+      return new IndexAccount(id.get(), getEventCreatedOnFromHeader(req));
+    } catch (IOException e) {
+      throw new BadRequestException("Unable to read forwarded IndexAccount request body", e);
+    }
   }
 }

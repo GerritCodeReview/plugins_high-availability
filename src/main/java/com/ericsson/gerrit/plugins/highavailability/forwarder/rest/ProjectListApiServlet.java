@@ -14,55 +14,43 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
-import static javax.servlet.http.HttpServletResponse.SC_BAD_REQUEST;
-import static javax.servlet.http.HttpServletResponse.SC_NO_CONTENT;
 
 import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedProjectListUpdateHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.AddToProjectList;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.Command;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.RemoveFromProjectList;
+import com.google.gerrit.extensions.restapi.MethodNotAllowedException;
+import com.google.gerrit.extensions.restapi.RestApiException;
 import com.google.gerrit.extensions.restapi.Url;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
-import java.io.IOException;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 
 @Singleton
 class ProjectListApiServlet extends AbstractRestApiServlet {
   private static final long serialVersionUID = -1L;
 
-  private final ForwardedProjectListUpdateHandler forwardedProjectListUpdateHandler;
-
   @Inject
-  ProjectListApiServlet(
-      ForwardedProjectListUpdateHandler forwardedProjectListUpdateHandler,
-      ProcessorMetricsRegistry metricRegistry) {
-    super(metricRegistry, EventType.PROJECT_LIST_ADDITION, EventType.PROJECT_LIST_DELETION);
-    this.forwardedProjectListUpdateHandler = forwardedProjectListUpdateHandler;
+  ProjectListApiServlet(ProcessorMetricsRegistry metricRegistry, CommandProcessor processor) {
+    super(
+        metricRegistry,
+        EventType.PROJECT_LIST_ADDITION,
+        EventType.PROJECT_LIST_DELETION,
+        processor);
   }
 
   @Override
-  protected boolean processPostRequest(HttpServletRequest req, HttpServletResponse rsp) {
-    return process(req, rsp, false);
-  }
-
-  @Override
-  protected boolean processDeleteRequest(HttpServletRequest req, HttpServletResponse rsp) {
-    return process(req, rsp, true);
-  }
-
-  private boolean process(HttpServletRequest req, HttpServletResponse rsp, boolean delete) {
+  public Command getCommand(HttpServletRequest req) throws RestApiException {
     ForwardedMessageLogger.log(req, null);
-    String requestURI = req.getRequestURI();
-    String projectName = requestURI.substring(requestURI.lastIndexOf('/') + 1);
-    try {
-      forwardedProjectListUpdateHandler.update(Url.decode(projectName), delete);
-      rsp.setStatus(SC_NO_CONTENT);
-      return true;
-    } catch (IOException e) {
-      log.atSevere().withCause(e).log("Unable to update project list");
-      sendError(rsp, SC_BAD_REQUEST, e.getMessage());
-      return false;
+    String projectName = Url.decode(extractRawId(req));
+    if (req.getMethod().equals("POST")) {
+      return new AddToProjectList(projectName, getEventCreatedOnFromHeader(req));
+    } else if (req.getMethod().equals("DELETE")) {
+      return new RemoveFromProjectList(projectName, getEventCreatedOnFromHeader(req));
     }
+    throw new MethodNotAllowedException(
+        "Only POST and DELETE allowed for project list event forwarding.");
   }
 }

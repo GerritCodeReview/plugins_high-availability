@@ -15,16 +15,20 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static javax.servlet.http.HttpServletResponse.SC_BAD_REQUEST;
+import static javax.servlet.http.HttpServletResponse.SC_NO_CONTENT;
 
 import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.Command;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
 import com.google.common.base.Strings;
 import com.google.common.flogger.FluentLogger;
 import com.google.common.io.CharStreams;
 import com.google.gerrit.common.Nullable;
-import com.google.gerrit.extensions.restapi.NotImplementedException;
+import com.google.gerrit.extensions.restapi.RestApiException;
 import java.io.IOException;
 import java.time.Instant;
 import javax.servlet.http.HttpServlet;
@@ -37,11 +41,13 @@ public abstract class AbstractRestApiServlet extends HttpServlet {
 
   private final ProcessorMetrics postMetrics;
   private final ProcessorMetrics deleteMetrics;
+  private final CommandProcessor processor;
 
   public AbstractRestApiServlet(
       ProcessorMetricsRegistry metricsRegistry,
       EventType postEventType,
-      @Nullable EventType deleteEventType) {
+      @Nullable EventType deleteEventType,
+      CommandProcessor processor) {
     super();
     this.postMetrics = metricsRegistry.get(postEventType);
     if (deleteEventType != null) {
@@ -49,6 +55,7 @@ public abstract class AbstractRestApiServlet extends HttpServlet {
     } else {
       this.deleteMetrics = null;
     }
+    this.processor = processor;
   }
 
   protected static void setHeaders(HttpServletResponse rsp) {
@@ -60,9 +67,7 @@ public abstract class AbstractRestApiServlet extends HttpServlet {
   public final void doPost(HttpServletRequest req, HttpServletResponse rsp) {
     setHeaders(rsp);
     Instant start = Instant.now();
-
-    boolean success = processPostRequest(req, rsp);
-
+    boolean success = process(req, rsp).success();
     postMetrics.record(getEventCreatedOnFromHeader(req), start, success);
   }
 
@@ -70,16 +75,29 @@ public abstract class AbstractRestApiServlet extends HttpServlet {
   public final void doDelete(HttpServletRequest req, HttpServletResponse rsp) {
     setHeaders(rsp);
     Instant start = Instant.now();
-
-    try {
-      boolean success = processDeleteRequest(req, rsp);
-      deleteMetrics.record(getEventCreatedOnFromHeader(req), start, success);
-    } catch (NotImplementedException e) {
-      return;
-    }
+    boolean success = process(req, rsp).success();
+    deleteMetrics.record(getEventCreatedOnFromHeader(req), start, success);
   }
 
-  private Instant getEventCreatedOnFromHeader(HttpServletRequest req) {
+  private Result process(HttpServletRequest req, HttpServletResponse rsp) {
+    Result result = new Result(false);
+    try {
+      result = this.processor.handle(getCommand(req)).get();
+      if (result.success()) {
+        rsp.setStatus(SC_NO_CONTENT);
+      } else {
+        log.atSevere().withCause(result.throwable()).log(
+            "Processor returned failure: %s", result.message());
+        sendError(rsp, SC_BAD_REQUEST, result.message());
+      }
+    } catch (Exception e) {
+      log.atSevere().withCause(e).log("Failed to process forwarded event: %s", e.getMessage());
+      sendError(rsp, SC_BAD_REQUEST, e.getMessage());
+    }
+    return result;
+  }
+
+  protected Instant getEventCreatedOnFromHeader(HttpServletRequest req) {
     String header = req.getHeader(HttpSession.HEADER_EVENT_CREATED_ON);
     if (!Strings.isNullOrEmpty(header)) {
       try {
@@ -92,13 +110,7 @@ public abstract class AbstractRestApiServlet extends HttpServlet {
     return null;
   }
 
-  protected boolean processPostRequest(HttpServletRequest req, HttpServletResponse rsp) {
-    throw new NotImplementedException("POST requests not implemented");
-  }
-
-  protected boolean processDeleteRequest(HttpServletRequest req, HttpServletResponse rsp) {
-    throw new NotImplementedException("DELETE requests not implemented");
-  }
+  public abstract Command getCommand(HttpServletRequest req) throws RestApiException;
 
   protected void sendError(HttpServletResponse rsp, int statusCode, String message) {
     try {
@@ -129,5 +141,10 @@ public abstract class AbstractRestApiServlet extends HttpServlet {
     metrics.recordResult(success);
     metrics.recordProcessingTime(now.toEpochMilli() - startTime.toEpochMilli());
     metrics.recordTotalTime(totalDuration);
+  }
+
+  protected static String extractRawId(HttpServletRequest req) {
+    String path = req.getRequestURI();
+    return path.substring(path.lastIndexOf('/') + 1);
   }
 }

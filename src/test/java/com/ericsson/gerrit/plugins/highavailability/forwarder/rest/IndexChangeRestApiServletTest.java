@@ -29,6 +29,7 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexChan
 import com.ericsson.gerrit.plugins.highavailability.forwarder.InstantTypeAdapter;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
 import com.google.gson.Gson;
@@ -57,6 +58,7 @@ public class IndexChangeRestApiServletTest {
   @Mock private ForwardedIndexChangeHandler handlerMock;
   @Mock private HttpServletRequest requestMock;
   @Mock private HttpServletResponse responseMock;
+  @Mock private CommandProcessor processor;
   @Mock private ProcessorMetricsRegistry metricsRegistryMock;
   @Mock private ProcessorMetrics metrics;
 
@@ -67,7 +69,7 @@ public class IndexChangeRestApiServletTest {
     when(metricsRegistryMock.get(any())).thenReturn(metrics);
     servlet =
         new IndexChangeRestApiServlet(
-            handlerMock, new ChangeIndexEventParser(GSON), metricsRegistryMock);
+            metricsRegistryMock, processor, new ChangeIndexEventParser(GSON));
     when(requestMock.getRequestURI())
         .thenReturn("http://gerrit.com/index/change/" + PROJECT_NAME_URL_ENC + "~" + CHANGE_NUMBER);
     when(requestMock.getContentType()).thenReturn("application/json");

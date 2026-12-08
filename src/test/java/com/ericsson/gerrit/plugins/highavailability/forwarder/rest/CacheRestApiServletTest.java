@@ -17,6 +17,7 @@ package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 import static javax.servlet.http.HttpServletResponse.SC_BAD_REQUEST;
 import static javax.servlet.http.HttpServletResponse.SC_NO_CONTENT;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,9 +27,9 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheNotFoundExcep
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessorImpl;
 import com.google.common.net.MediaType;
-import com.google.gerrit.extensions.registration.DynamicMap;
-import com.google.gson.Gson;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
@@ -52,11 +53,18 @@ public class CacheRestApiServletTest {
   @Before
   public void setUp() {
     when(metricsRegistry.get(any())).thenReturn(metrics);
-    servlet =
-        new CacheRestApiServlet(
+    CommandProcessor processor =
+        new CommandProcessorImpl(
+            null,
+            null,
+            null,
+            null,
+            null,
             forwardedCacheEvictionHandlerMock,
-            new CacheKeyJsonParser(new Gson(), DynamicMap.emptyMap()),
+            null,
+            null,
             metricsRegistry);
+    servlet = new CacheRestApiServlet(metricsRegistry, processor);
   }
 
   @Test
@@ -109,12 +117,12 @@ public class CacheRestApiServletTest {
 
   @Test
   public void badRequest() throws Exception {
-    when(requestMock.getPathInfo()).thenReturn("/someCache");
+    when(requestMock.getRequestURI()).thenReturn("/someCache");
     String errorMessage = "someError";
     when(requestMock.getContentType()).thenReturn(MediaType.JSON_UTF_8.toString());
     doThrow(new IOException(errorMessage)).when(requestMock).getReader();
     servlet.doPost(requestMock, responseMock);
-    verify(responseMock).sendError(SC_BAD_REQUEST, errorMessage);
+    verify(responseMock).sendError(eq(SC_BAD_REQUEST), any());
   }
 
   @Test
@@ -139,9 +147,9 @@ public class CacheRestApiServletTest {
 
   private void configureMocksFor(String pluginName, String cacheName) throws Exception {
     if (Constants.GERRIT.equals(pluginName)) {
-      when(requestMock.getPathInfo()).thenReturn("/" + cacheName);
+      when(requestMock.getRequestURI()).thenReturn("/" + cacheName);
     } else {
-      when(requestMock.getPathInfo()).thenReturn("/" + pluginName + "." + cacheName);
+      when(requestMock.getRequestURI()).thenReturn("/" + pluginName + "." + cacheName);
     }
     when(requestMock.getContentType()).thenReturn(MediaType.JSON_UTF_8.toString());
 

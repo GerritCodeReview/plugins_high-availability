@@ -15,47 +15,56 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
 import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexChangeHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexChangeHandler.ChangeKey;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.Command;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.DeleteAllProjectChangesFromIndex;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.IndexChange;
+import com.google.gerrit.extensions.restapi.BadRequestException;
+import com.google.gerrit.extensions.restapi.MethodNotAllowedException;
+import com.google.gerrit.extensions.restapi.RestApiException;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import java.io.IOException;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 
 @Singleton
-class IndexChangeRestApiServlet extends AbstractIndexRestApiServlet {
+class IndexChangeRestApiServlet extends AbstractRestApiServlet {
   private static final long serialVersionUID = -1L;
 
-  private final ForwardedIndexChangeHandler handler;
   private final ChangeIndexEventParser parser;
 
   @Inject
   IndexChangeRestApiServlet(
-      ForwardedIndexChangeHandler handler,
-      ChangeIndexEventParser parser,
-      ProcessorMetricsRegistry metricRegistry) {
-    super(
-        IndexName.CHANGE,
-        metricRegistry,
-        EventType.INDEX_CHANGE_UPDATE,
-        EventType.INDEX_CHANGE_DELETION);
-    this.handler = handler;
+      ProcessorMetricsRegistry metricRegistry,
+      CommandProcessor processor,
+      ChangeIndexEventParser parser) {
+    super(metricRegistry, EventType.INDEX_CHANGE_UPDATE, null, processor);
     this.parser = parser;
   }
 
   @Override
-  protected boolean processPostRequest(HttpServletRequest req, HttpServletResponse rsp) {
-    ChangeKey key = ChangeKeyExtractor.extract(req);
-    return process(req, rsp, body -> handler.index(key.project(), key.id(), parser.parse(body)));
-  }
-
-  @Override
-  protected boolean processDeleteRequest(HttpServletRequest req, HttpServletResponse rsp) {
-    ChangeKey key = ChangeKeyExtractor.extract(req);
-    if (key.id().get() == RestForwarder.ALL_CHANGES_FOR_PROJECT) {
-      return process(req, rsp, _ -> handler.deleteAllForProject(key.project()));
+  public Command getCommand(HttpServletRequest req) throws RestApiException {
+    ChangeKey id = ChangeKeyExtractor.extract(req);
+    if (req.getMethod().equals("POST")) {
+      try {
+        String body = readRequestBody(req);
+        ForwardedMessageLogger.log(req, body);
+        return new IndexChange.Update(id.project().get(), id.id().get(), parser.parse(body));
+      } catch (IOException e) {
+        throw new BadRequestException(
+            "Unable to read forwarded IndexChange.Update request body", e);
+      }
+    } else if (req.getMethod().equals("DELETE")) {
+      ForwardedMessageLogger.log(req, null);
+      if (id.id().get() == RestForwarder.ALL_CHANGES_FOR_PROJECT) {
+        return new DeleteAllProjectChangesFromIndex(
+            id.project().get(), getEventCreatedOnFromHeader(req));
+      }
+      return new IndexChange.Delete(id.project().get(), id.id().get());
     }
-    return process(req, rsp, _ -> handler.delete(key.project(), key.id()));
+    throw new MethodNotAllowedException(
+        "Only POST and DELETE allowed for change index event forwarding.");
   }
 }
