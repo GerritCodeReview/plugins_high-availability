@@ -21,6 +21,7 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.Forwarder;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.AddToProjectList;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.Command;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandsGson;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.DeleteAllProjectChangesFromIndex;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.EvictCache;
@@ -170,10 +171,17 @@ public class JGroupsForwarder implements Forwarder {
 
       for (Entry<Address, Rsp<Object>> e : list.entrySet()) {
         log.atFine().log("Response object %s", e);
-        if (!Boolean.TRUE.equals(e.getValue().getValue())) {
-          log.atWarning().log(
-              "Received a non TRUE response from receiver %s: %s",
-              e.getKey(), e.getValue().getValue());
+        if (e.getValue().getValue() instanceof CommandProcessor.Result result) {
+          if (!Boolean.TRUE.equals(result.success())) {
+            log.atWarning().withCause(result.throwable()).log(
+                "Received a non TRUE response from receiver %s: %s (%s)",
+                e.getKey(), result.success(), result.message());
+            return new Result(cmd.type, false);
+          }
+        } else {
+          log.atSevere().log(
+              "Received unparsable message response from peer %s in response to %s.",
+              e.getKey(), json);
           return new Result(cmd.type, false);
         }
       }

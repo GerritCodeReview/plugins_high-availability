@@ -14,10 +14,21 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder.commands;
 
+import com.google.gerrit.common.Nullable;
 import java.util.concurrent.CompletableFuture;
 
 /** Processes commands received from other nodes */
 public interface CommandProcessor {
+
+  public record Result(boolean success, @Nullable String message, @Nullable Throwable throwable) {
+    public Result(boolean success, @Nullable String message) {
+      this(success, message, null);
+    }
+
+    public Result(boolean success) {
+      this(success, null, null);
+    }
+  }
 
   /**
    * Processes the given command.
@@ -26,5 +37,5 @@ public interface CommandProcessor {
    * @return a future that completes with true if the command was successfully processed, false
    *     otherwise
    */
-  CompletableFuture<Boolean> handle(Command cmd);
+  CompletableFuture<Result> handle(Command cmd);
 }

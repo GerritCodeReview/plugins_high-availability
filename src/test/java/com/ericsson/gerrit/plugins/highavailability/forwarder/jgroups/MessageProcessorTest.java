@@ -37,6 +37,7 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedProjectLi
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.AddToProjectList;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessorImpl;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.DeleteAllProjectChangesFromIndex;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.EvictCache;
@@ -104,16 +105,19 @@ public class MessageProcessorTest {
     projectListUpdateHandler = createHandlerMock(ForwardedProjectListUpdateHandler.class);
 
     when(indexChangeHandler.index(any(), any(), any()))
-        .thenReturn(CompletableFuture.completedFuture(true));
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
     when(indexChangeHandler.delete(any(), any()))
-        .thenReturn(CompletableFuture.completedFuture(true));
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
     when(indexChangeHandler.deleteAllForProject(any()))
-        .thenReturn(CompletableFuture.completedFuture(true));
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
     when(indexBatchChangeHandler.index(any(), any(), any()))
-        .thenReturn(CompletableFuture.completedFuture(true));
-    when(indexAccountHandler.index(any())).thenReturn(CompletableFuture.completedFuture(true));
-    when(indexGroupHandler.index(any())).thenReturn(CompletableFuture.completedFuture(true));
-    when(indexProjectHandler.index(any())).thenReturn(CompletableFuture.completedFuture(true));
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
+    when(indexAccountHandler.index(any()))
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
+    when(indexGroupHandler.index(any()))
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
+    when(indexProjectHandler.index(any()))
+        .thenReturn(CompletableFuture.completedFuture(new Result(true)));
 
     processor =
         new JGroupsMessageProcessor(
@@ -141,7 +145,8 @@ public class MessageProcessorTest {
     int ACCOUNT_ID = 100;
 
     IndexAccount cmd = new IndexAccount(ACCOUNT_ID, Instant.now());
-    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
+    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd))))
+        .isEqualTo(new Result(true));
     verify(indexAccountHandler, times(1)).index(Account.id(ACCOUNT_ID));
     verifyOtherHandlersNotUsed(indexAccountHandler);
   }
@@ -153,7 +158,8 @@ public class MessageProcessorTest {
 
     ChangeIndexEvent event = new ChangeIndexEvent(Instant.now(), null, "deadbeef");
     IndexChange.Update cmd = new IndexChange.Update(PROJECT, CHANGE_ID, event);
-    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
+    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd))))
+        .isEqualTo(new Result(true));
     verify(indexChangeHandler, times(1))
         .index(eq(Project.nameKey(PROJECT)), eq(Change.id(CHANGE_ID)), any(ChangeIndexEvent.class));
     verifyOtherHandlersNotUsed(indexChangeHandler);
@@ -166,7 +172,8 @@ public class MessageProcessorTest {
 
     ChangeIndexEvent event = new ChangeIndexEvent(Instant.now(), null, "deadbeef");
     IndexChange.BatchUpdate cmd = new IndexChange.BatchUpdate(PROJECT, CHANGE_ID, event);
-    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
+    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd))))
+        .isEqualTo(new Result(true));
     verify(indexBatchChangeHandler, times(1))
         .index(eq(Project.nameKey(PROJECT)), eq(Change.id(CHANGE_ID)), any(ChangeIndexEvent.class));
     verifyOtherHandlersNotUsed(indexBatchChangeHandler);
@@ -178,7 +185,8 @@ public class MessageProcessorTest {
     int CHANGE_ID = 100;
 
     IndexChange.Delete cmd = new IndexChange.Delete(PROJECT, CHANGE_ID);
-    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
+    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd))))
+        .isEqualTo(new Result(true));
     verify(indexChangeHandler, times(1))
         .delete(eq(Project.nameKey(PROJECT)), eq(Change.id(CHANGE_ID)));
     verifyOtherHandlersNotUsed(indexChangeHandler);
@@ -190,7 +198,8 @@ public class MessageProcessorTest {
     String KEY_JSON = gson.toJson(100);
 
     EvictCache cmd = new EvictCache(CACHE, KEY_JSON, Instant.now());
-    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
+    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd))))
+        .isEqualTo(new Result(true));
     CacheEntry e = CacheEntry.from(CACHE, KEY_JSON);
     verify(cacheEvictionHandler, times(1)).evict(e);
     verifyOtherHandlersNotUsed(cacheEvictionHandler);
@@ -204,7 +213,8 @@ public class MessageProcessorTest {
     EventTypes.register(TestEvent.TYPE, TestEvent.class);
     TestEvent event = new TestEvent(FOO, BAR);
     PostEvent cmd = new PostEvent(event, Instant.now());
-    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
+    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd))))
+        .isEqualTo(new Result(true));
     ArgumentCaptor<Event> captor = ArgumentCaptor.forClass(Event.class);
     verify(eventHandler, times(1)).dispatch(captor.capture());
     assertThat(captor.getValue()).isInstanceOf(TestEvent.class);
@@ -219,7 +229,8 @@ public class MessageProcessorTest {
     String PROJECT = "foo";
 
     AddToProjectList cmd = new AddToProjectList(PROJECT, Instant.now());
-    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
+    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd))))
+        .isEqualTo(new Result(true));
     verify(projectListUpdateHandler, times(1)).update(PROJECT, false);
     verifyOtherHandlersNotUsed(projectListUpdateHandler);
   }
@@ -229,7 +240,8 @@ public class MessageProcessorTest {
     String PROJECT = "foo";
 
     RemoveFromProjectList cmd = new RemoveFromProjectList(PROJECT, Instant.now());
-    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
+    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd))))
+        .isEqualTo(new Result(true));
     verify(projectListUpdateHandler, times(1)).update(PROJECT, true);
     verifyOtherHandlersNotUsed(projectListUpdateHandler);
   }
@@ -239,7 +251,8 @@ public class MessageProcessorTest {
     String PROJECT = "foo";
 
     IndexProject cmd = new IndexProject(PROJECT, Instant.now());
-    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
+    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd))))
+        .isEqualTo(new Result(true));
     verify(indexProjectHandler, times(1)).index(Project.nameKey(PROJECT));
     verifyOtherHandlersNotUsed(indexProjectHandler);
   }
@@ -249,7 +262,8 @@ public class MessageProcessorTest {
     String UUID = "deadbeef-1234-5678-abcd-000000000000";
 
     IndexGroup cmd = new IndexGroup(UUID, Instant.now());
-    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
+    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd))))
+        .isEqualTo(new Result(true));
     verify(indexGroupHandler, times(1)).index(AccountGroup.uuid(UUID));
     verifyOtherHandlersNotUsed(indexGroupHandler);
   }
@@ -260,7 +274,8 @@ public class MessageProcessorTest {
 
     DeleteAllProjectChangesFromIndex cmd =
         new DeleteAllProjectChangesFromIndex(PROJECT, Instant.now());
-    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
+    assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd))))
+        .isEqualTo(new Result(true));
     verify(indexChangeHandler, times(1)).deleteAllForProject(Project.nameKey(PROJECT));
     verifyOtherHandlersNotUsed(indexChangeHandler);
   }

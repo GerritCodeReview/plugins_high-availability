@@ -15,6 +15,7 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder;
 
 import com.ericsson.gerrit.plugins.highavailability.ChangeKey;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
 import com.ericsson.gerrit.plugins.highavailability.index.ChangeChecker;
 import com.ericsson.gerrit.plugins.highavailability.index.ChangeCheckerImpl;
 import com.ericsson.gerrit.plugins.highavailability.index.ForwardedIndexExecutor;
@@ -42,14 +43,14 @@ import java.util.concurrent.CompletableFuture;
 public class ForwardedIndexChangeHandler extends ForwardedIndexingHandler<ChangeKey> {
 
   private final ChangeIndexer indexer;
-  private final FailsafeExecutor<Boolean> indexExecutor;
+  private final FailsafeExecutor<Result> indexExecutor;
   private final OneOffRequestContext oneOffCtx;
   private final ChangeCheckerImpl.Factory changeCheckerFactory;
 
   @Inject
   ForwardedIndexChangeHandler(
       ChangeIndexer indexer,
-      @ForwardedIndexExecutor FailsafeExecutor<Boolean> indexExecutor,
+      @ForwardedIndexExecutor FailsafeExecutor<Result> indexExecutor,
       OneOffRequestContext oneOffCtx,
       ChangeCheckerImpl.Factory changeCheckerFactory) {
     this.indexer = indexer;
@@ -58,7 +59,7 @@ public class ForwardedIndexChangeHandler extends ForwardedIndexingHandler<Change
     this.changeCheckerFactory = changeCheckerFactory;
   }
 
-  public CompletableFuture<Boolean> index(
+  public CompletableFuture<Result> index(
       Project.NameKey project, Change.Id changeId, ChangeIndexEvent event) throws Exception {
     return withInFlightGuard(
         new ChangeKey(project, changeId),
@@ -73,7 +74,7 @@ public class ForwardedIndexChangeHandler extends ForwardedIndexingHandler<Change
                         })));
   }
 
-  public CompletableFuture<Boolean> delete(Project.NameKey project, Change.Id changeId)
+  public CompletableFuture<Result> delete(Project.NameKey project, Change.Id changeId)
       throws Exception {
     return withInFlightGuard(
         new ChangeKey(project, changeId),
@@ -89,11 +90,11 @@ public class ForwardedIndexChangeHandler extends ForwardedIndexingHandler<Change
                         "Change %s~%s could not be deleted from index", project, changeId);
                     throw e;
                   }
-                  return CompletableFuture.completedFuture(true);
+                  return CompletableFuture.completedFuture(new Result(true));
                 }));
   }
 
-  public CompletableFuture<Boolean> deleteAllForProject(Project.NameKey project) throws Exception {
+  public CompletableFuture<Result> deleteAllForProject(Project.NameKey project) throws Exception {
     return withForwardedEventFlag(
         () -> {
           try {
@@ -104,11 +105,11 @@ public class ForwardedIndexChangeHandler extends ForwardedIndexingHandler<Change
                 "An error occured during deletion of all %s changes from index", project.get());
             throw e;
           }
-          return CompletableFuture.completedFuture(true);
+          return CompletableFuture.completedFuture(new Result(true));
         });
   }
 
-  private boolean indexOnce(Project.NameKey project, Change.Id changeId, ChangeIndexEvent event)
+  private Result indexOnce(Project.NameKey project, Change.Id changeId, ChangeIndexEvent event)
       throws Exception {
     try {
       ChangeChecker checker = changeCheckerFactory.create(new ChangeKey(project, changeId));
@@ -125,26 +126,26 @@ public class ForwardedIndexChangeHandler extends ForwardedIndexingHandler<Change
           log.atFine().log(
               "Change %s~%s is not yet up to date with the event (event=%s, change=%s)",
               project, changeId, event, checker);
-          return false;
+          return new Result(false, "Change is not yet up to date with the event");
         }
 
         ChangeNotes notes = changeNotes.get();
         reindex(notes);
         log.atFine().log("Change %s~%s successfully indexed", project, changeId);
-        return true;
+        return new Result(true);
       }
 
       log.atFine().log(
           "Change %s~%s not present yet in local Git repository (event=%s)",
           project, changeId, event);
-      return false;
+      return new Result(false, "Change not present yet in local Git repository");
 
     } catch (Exception e) {
       if (isCausedByNoSuchChangeException(e)) {
         indexer.delete(project, changeId);
         log.atWarning().withCause(e).log(
             "Error trying to index Change %s~%s. Deleted from index", project, changeId);
-        return true;
+        return new Result(true);
       }
 
       throw e;

@@ -14,6 +14,7 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder;
 
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor.Result;
 import com.google.common.flogger.FluentLogger;
 import java.util.Collections;
 import java.util.Set;
@@ -29,11 +30,11 @@ public abstract class ForwardedIndexingHandler<T> {
   protected static final FluentLogger log = FluentLogger.forEnclosingClass();
   private final Set<T> inFlightIndexing = Collections.newSetFromMap(new ConcurrentHashMap<>());
 
-  protected CompletableFuture<Boolean> withInFlightGuard(
-      T id, Callable<CompletableFuture<Boolean>> action) throws Exception {
+  protected CompletableFuture<Result> withInFlightGuard(
+      T id, Callable<CompletableFuture<Result>> action) throws Exception {
     if (inFlightIndexing.add(id)) {
       try {
-        CompletableFuture<Boolean> future = action.call();
+        CompletableFuture<Result> future = action.call();
         return future.whenComplete((_, _) -> inFlightIndexing.remove(id));
       } catch (Exception e) {
         inFlightIndexing.remove(id);
