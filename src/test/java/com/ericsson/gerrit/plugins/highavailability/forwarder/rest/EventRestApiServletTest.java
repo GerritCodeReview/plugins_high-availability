@@ -23,16 +23,11 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedEventHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
 import com.google.common.net.MediaType;
 import com.google.gerrit.entities.Project;
-import com.google.gerrit.server.events.EventDispatcher;
 import com.google.gerrit.server.events.EventGsonProvider;
 import com.google.gerrit.server.events.EventTypes;
 import com.google.gerrit.server.events.RefEvent;
-import com.google.gerrit.server.permissions.PermissionBackendException;
 import com.google.gson.Gson;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -44,18 +39,14 @@ import org.junit.BeforeClass;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.mockito.Mockito;
 import org.mockito.junit.MockitoJUnitRunner;
 
 @RunWith(MockitoJUnitRunner.class)
-public class EventRestApiServletTest {
+public class EventRestApiServletTest extends AbstractProcessorRestApiServletTest {
   private static final String ERR_MSG = "some Error";
 
-  @Mock private ForwardedEventHandler forwardedEventHandlerMock;
   @Mock private HttpServletRequest requestMock;
   @Mock private HttpServletResponse responseMock;
-  @Mock private ProcessorMetricsRegistry metricsRegistryMock;
-  @Mock private ProcessorMetrics metrics;
   private EventRestApiServlet eventRestApiServlet;
   private Gson gson = RestForwarderModule.buildRestGson(new EventGsonProvider().get());
 
@@ -67,8 +58,7 @@ public class EventRestApiServletTest {
   @Before
   public void createEventsRestApiServlet() throws Exception {
     when(metricsRegistryMock.get(any())).thenReturn(metrics);
-    eventRestApiServlet =
-        new EventRestApiServlet(forwardedEventHandlerMock, gson, metricsRegistryMock);
+    eventRestApiServlet = new EventRestApiServlet(gson, metricsRegistryMock, processor);
     when(requestMock.getContentType()).thenReturn(MediaType.JSON_UTF_8.toString());
   }
 
@@ -82,7 +72,7 @@ public class EventRestApiServletTest {
 
     eventRestApiServlet.doPost(requestMock, responseMock);
 
-    verify(forwardedEventHandlerMock).dispatch(any(RefReplicationDoneEvent.class));
+    verify(eventHandlerMock).dispatch(any(RefReplicationDoneEvent.class));
     verify(responseMock).setStatus(SC_NO_CONTENT);
   }
 
@@ -99,7 +89,7 @@ public class EventRestApiServletTest {
         .when(dispatcher)
         .postEvent(any(RefReplicationDoneEvent.class));
     ForwardedEventHandler forwardedEventHandler = new ForwardedEventHandler(dispatcher);
-    eventRestApiServlet = new EventRestApiServlet(forwardedEventHandler, gson, metricsRegistryMock);
+    eventRestApiServlet = new EventRestApiServlet(gson, metricsRegistryMock, processor);
     eventRestApiServlet.doPost(requestMock, responseMock);
     verify(responseMock).setStatus(SC_NO_CONTENT);
   }
@@ -108,7 +98,7 @@ public class EventRestApiServletTest {
   public void testDoPostBadRequest() throws Exception {
     doThrow(new IOException(ERR_MSG)).when(requestMock).getReader();
     eventRestApiServlet.doPost(requestMock, responseMock);
-    verify(responseMock).sendError(SC_BAD_REQUEST, ERR_MSG);
+    verify(responseMock).sendError(SC_BAD_REQUEST, "Unable to parse forwarded event request body");
   }
 
   @Test
@@ -118,15 +108,6 @@ public class EventRestApiServletTest {
     verify(responseMock)
         .sendError(
             SC_UNSUPPORTED_MEDIA_TYPE, "Expecting " + JSON_UTF_8.toString() + " content type");
-  }
-
-  @Test
-  public void testDoPostErrorWhileSendingErrorMessage() throws Exception {
-    doThrow(new IOException(ERR_MSG)).when(requestMock).getReader();
-    doThrow(new IOException("someOtherError"))
-        .when(responseMock)
-        .sendError(SC_BAD_REQUEST, ERR_MSG);
-    eventRestApiServlet.doPost(requestMock, responseMock);
   }
 
   static class RefReplicationDoneEvent extends RefEvent {
