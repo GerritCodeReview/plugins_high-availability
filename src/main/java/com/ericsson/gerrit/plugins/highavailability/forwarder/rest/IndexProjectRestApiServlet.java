@@ -15,31 +15,36 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
 import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexProjectHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
-import com.google.gerrit.entities.Project;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.Command;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.IndexProject;
+import com.google.gerrit.extensions.restapi.BadRequestException;
+import com.google.gerrit.extensions.restapi.RestApiException;
 import com.google.gerrit.extensions.restapi.Url;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import java.io.IOException;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 
 @Singleton
-class IndexProjectRestApiServlet extends AbstractIndexRestApiServlet {
+class IndexProjectRestApiServlet extends AbstractRestApiServlet {
   private static final long serialVersionUID = -1L;
 
-  private final ForwardedIndexProjectHandler handler;
-
   @Inject
-  IndexProjectRestApiServlet(
-      ForwardedIndexProjectHandler handler, ProcessorMetricsRegistry metricRegistry) {
-    super(IndexName.PROJECT, metricRegistry, EventType.INDEX_PROJECT_UPDATE, null);
-    this.handler = handler;
+  IndexProjectRestApiServlet(ProcessorMetricsRegistry metricRegistry, CommandProcessor processor) {
+    super(metricRegistry, EventType.INDEX_PROJECT_UPDATE, null, processor);
   }
 
   @Override
-  protected boolean processPostRequest(HttpServletRequest req, HttpServletResponse rsp) {
-    Project.NameKey projectName = Project.nameKey(Url.decode(extractRawId(req)));
-    return process(req, rsp, _ -> handler.index(projectName));
+  public Command getPostCommand(HttpServletRequest req) throws RestApiException {
+    String projectName = Url.decode(extractRawId(req));
+    try {
+      String body = readRequestBody(req);
+      ForwardedMessageLogger.log(req, body);
+      return new IndexProject(projectName, getEventCreatedOnFromHeader(req));
+    } catch (IOException e) {
+      throw new BadRequestException("Unable to read forwarded IndexGroup request body", e);
+    }
   }
 }

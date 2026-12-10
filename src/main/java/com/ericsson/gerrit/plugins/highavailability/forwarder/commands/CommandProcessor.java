@@ -25,6 +25,9 @@ public interface CommandProcessor {
    * @param cmd the command to process
    * @return a future that completes with true if the command was successfully processed, false
    *     otherwise
+   * @throws Exception Exception during triggering command processing. Asynchronous tasks may still
+   *     fail. Check the returned CompletableFuture for exceptions during asynchronous task
+   *     execution.
    */
-  CompletableFuture<Boolean> handle(Command cmd);
+  CompletableFuture<Boolean> handle(Command cmd) throws Exception;
 }

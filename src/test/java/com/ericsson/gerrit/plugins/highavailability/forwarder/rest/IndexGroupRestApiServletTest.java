@@ -17,18 +17,17 @@ package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 import static javax.servlet.http.HttpServletResponse.SC_CONFLICT;
 import static javax.servlet.http.HttpServletResponse.SC_METHOD_NOT_ALLOWED;
 import static javax.servlet.http.HttpServletResponse.SC_NO_CONTENT;
-import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.endsWith;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexGroupHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
 import com.google.gerrit.entities.AccountGroup;
 import java.io.IOException;
+import java.util.concurrent.CompletableFuture;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import org.junit.Before;
@@ -38,52 +37,41 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
 @RunWith(MockitoJUnitRunner.class)
-public class IndexGroupRestApiServletTest {
+public class IndexGroupRestApiServletTest extends AbstractProcessorRestApiServletTest {
   private static final String IO_ERROR = "io-error";
   private static final String UUID = "we235jdf92nfj2351";
 
-  @Mock private ForwardedIndexGroupHandler handlerMock;
   @Mock private HttpServletRequest requestMock;
   @Mock private HttpServletResponse responseMock;
-  @Mock private ProcessorMetricsRegistry metricsRegistryMock;
-  @Mock private ProcessorMetrics metrics;
 
   private AccountGroup.UUID uuid;
   private IndexGroupRestApiServlet servlet;
 
   @Before
-  public void setUpMocks() {
-    when(metricsRegistryMock.get(any())).thenReturn(metrics);
-    servlet = new IndexGroupRestApiServlet(handlerMock, metricsRegistryMock);
+  public void setUp() {
+    servlet = new IndexGroupRestApiServlet(metricsRegistryMock, processor);
     uuid = AccountGroup.uuid(UUID);
     when(requestMock.getRequestURI()).thenReturn("http://gerrit.com/index/group/" + UUID);
   }
 
   @Test
   public void groupIsIndexed() throws Exception {
+    when(indexGroupHandlerMock.index(eq(uuid))).thenReturn(CompletableFuture.completedFuture(true));
     servlet.doPost(requestMock, responseMock);
-    verify(handlerMock, times(1)).index(eq(uuid));
+    verify(indexGroupHandlerMock, times(1)).index(eq(uuid));
     verify(responseMock).setStatus(SC_NO_CONTENT);
   }
 
   @Test
   public void cannotDeleteGroup() throws Exception {
     servlet.doDelete(requestMock, responseMock);
-    verify(responseMock).sendError(SC_METHOD_NOT_ALLOWED, "cannot delete group from index");
+    verify(responseMock).sendError(eq(SC_METHOD_NOT_ALLOWED), startsWith("DELETE not allowed"));
   }
 
   @Test
   public void indexerThrowsIOExceptionTryingToIndexGroup() throws Exception {
-    doThrow(new IOException(IO_ERROR)).when(handlerMock).index(eq(uuid));
+    doThrow(new IOException(IO_ERROR)).when(indexGroupHandlerMock).index(eq(uuid));
     servlet.doPost(requestMock, responseMock);
-    verify(responseMock).sendError(SC_CONFLICT, IO_ERROR);
-  }
-
-  @Test
-  public void sendErrorThrowsIOException() throws Exception {
-    doThrow(new IOException(IO_ERROR)).when(handlerMock).index(eq(uuid));
-    doThrow(new IOException("someError")).when(responseMock).sendError(SC_CONFLICT, IO_ERROR);
-    servlet.doPost(requestMock, responseMock);
-    verify(responseMock).sendError(SC_CONFLICT, IO_ERROR);
+    verify(responseMock).sendError(eq(SC_CONFLICT), endsWith(IO_ERROR));
   }
 }

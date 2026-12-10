@@ -24,17 +24,17 @@ import java.util.Map;
 @Singleton
 public class ProcessorMetricsRegistry {
 
-  private final ProcessorMetrics.Factory metricsFactory;
+  private final ProcessorMetricsImpl.Factory metricsFactory;
 
-  private Map<EventType, ProcessorMetrics> metrics = new HashMap<>();
+  private Map<EventType, ProcessorMetricsImpl> metrics = new HashMap<>();
 
   @Inject
-  public ProcessorMetricsRegistry(ProcessorMetrics.Factory metricsFactory) {
+  public ProcessorMetricsRegistry(ProcessorMetricsImpl.Factory metricsFactory) {
     this.metricsFactory = metricsFactory;
     this.putAll(Arrays.asList(EventType.values()));
   }
 
-  public ProcessorMetrics get(EventType eventType) {
+  public ProcessorMetricsImpl get(EventType eventType) {
     return metrics.get(eventType);
   }
 
