@@ -41,6 +41,7 @@ gerrit_plugin_tests(
         ["src/test/java/**/*.java"],
         exclude = [
             "src/test/java/**/HighAvailabilityTestBase.java",
+            "src/test/java/**/AbstractProcessorTest.java",
             "src/test/java/**/testing/*.java",
         ],
     ),

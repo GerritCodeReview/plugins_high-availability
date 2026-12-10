@@ -27,18 +27,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.Configuration;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.AbstractProcessorTest;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheEntry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheKeyJsonParser;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedEventHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexBatchChangeHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexChangeHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.HttpResponseHandler.HttpResult;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.testing.CacheKeyCase;
 import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo;
@@ -46,33 +39,27 @@ import com.google.common.collect.ImmutableSet;
 import com.google.common.net.MediaType;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
-import com.google.gerrit.extensions.registration.DynamicMap;
-import com.google.gerrit.extensions.registration.PrivateInternals_DynamicMapImpl;
-import com.google.gerrit.extensions.registration.RegistrationHandle;
-import com.google.gerrit.server.cache.CacheDef;
 import com.google.gerrit.server.events.Event;
-import com.google.gerrit.server.events.EventGsonProvider;
 import com.google.gerrit.server.events.ProjectCreatedEvent;
-import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.google.inject.Provider;
-import com.google.inject.TypeLiteral;
-import com.google.inject.util.Providers;
 import java.io.BufferedReader;
-import java.io.IOException;
 import java.io.StringReader;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.junit.MockitoJUnitRunner;
 
 /**
  * Pins the bodies of the REST requests between the nodes. Nodes of a cluster are not updated all at
@@ -84,7 +71,8 @@ import org.mockito.ArgumentCaptor;
  * handlers are called. Both are built with the Gson of production. The JSON constants must not
  * change without a plan for the upgrade of a cluster.
  */
-public class RestPayloadCompatibilityTest {
+@RunWith(MockitoJUnitRunner.class)
+public class RestPayloadCompatibilityTest extends AbstractProcessorTest {
   private static final String PROJECT = "test/project";
   private static final String PROJECT_URL_ENCODED = "test%2Fproject";
   private static final int CHANGE_ID = 1;
@@ -102,9 +90,6 @@ public class RestPayloadCompatibilityTest {
       "{'type':'project-created','eventCreatedOn':1700000000,"
           + "'projectName':'test/project','headName':'refs/heads/master'}";
 
-  private final Gson gson =
-      ForwarderCommandsModule.buildCommandsGson(new EventGsonProvider().get());
-  private final ProcessorMetricsRegistry processorMetrics = mock(ProcessorMetricsRegistry.class);
   private final List<String> postedBodies = new ArrayList<>();
   private RestForwarder forwarder;
 
@@ -135,8 +120,6 @@ public class RestPayloadCompatibilityTest {
             gson,
             new FailsafeExecutorProvider(cfg).get(),
             forwarderMetrics);
-
-    when(processorMetrics.get(any())).thenReturn(mock(ProcessorMetrics.class));
   }
 
   @Test
@@ -175,44 +158,46 @@ public class RestPayloadCompatibilityTest {
 
   @Test
   public void receiveIndexChangeBody() throws Exception {
-    ForwardedIndexChangeHandler handler = mock(ForwardedIndexChangeHandler.class);
+    when(indexChangeHandlerMock.index(
+            Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent()))
+        .thenReturn(CompletableFuture.completedFuture(true));
     HttpServlet servlet =
-        new IndexChangeRestApiServlet(handler, new ChangeIndexEventParser(gson), processorMetrics);
+        new IndexChangeRestApiServlet(
+            processor, new ChangeIndexEventParser(gson), metricsRegistryMock);
 
     post(
-        servlet,
-        "/index/change/" + PROJECT_URL_ENCODED + "~" + CHANGE_ID,
-        null,
-        CHANGE_INDEX_EVENT_JSON);
+        servlet, "/index/change/" + PROJECT_URL_ENCODED + "~" + CHANGE_ID, CHANGE_INDEX_EVENT_JSON);
 
-    verify(handler).index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent());
+    verify(indexChangeHandlerMock)
+        .index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent());
   }
 
   @Test
   public void receiveBatchIndexChangeBody() throws Exception {
-    ForwardedIndexBatchChangeHandler handler = mock(ForwardedIndexBatchChangeHandler.class);
+    when(indexBatchChangeHandlerMock.index(
+            Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent()))
+        .thenReturn(CompletableFuture.completedFuture(true));
     HttpServlet servlet =
         new IndexBatchChangeRestApiServlet(
-            handler, new ChangeIndexEventParser(gson), processorMetrics);
+            processor, new ChangeIndexEventParser(gson), metricsRegistryMock);
 
     post(
         servlet,
         "/index/change/batch/" + PROJECT_URL_ENCODED + "~" + CHANGE_ID,
-        null,
         CHANGE_INDEX_EVENT_JSON);
 
-    verify(handler).index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent());
+    verify(indexBatchChangeHandlerMock)
+        .index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent());
   }
 
   @Test
   public void receiveEventBody() throws Exception {
-    ForwardedEventHandler handler = mock(ForwardedEventHandler.class);
-    HttpServlet servlet = new EventRestApiServlet(handler, gson, processorMetrics);
+    HttpServlet servlet = new EventRestApiServlet(gson, processor, metricsRegistryMock);
 
-    post(servlet, "/event/project-created", null, PROJECT_CREATED_EVENT_JSON);
+    post(servlet, "/event/project-created", PROJECT_CREATED_EVENT_JSON);
 
     ArgumentCaptor<Event> dispatched = ArgumentCaptor.forClass(Event.class);
-    verify(handler).dispatch(dispatched.capture());
+    verify(eventHandlerMock).dispatch(dispatched.capture());
     assertThat(dispatched.getValue()).isInstanceOf(ProjectCreatedEvent.class);
     ProjectCreatedEvent received = (ProjectCreatedEvent) dispatched.getValue();
     assertThat(received.projectName).isEqualTo(PROJECT);
@@ -226,34 +211,25 @@ public class RestPayloadCompatibilityTest {
    */
   @Test
   public void receiveCacheKeyBodies() throws Exception {
-    ForwardedCacheEvictionHandler handler = mock(ForwardedCacheEvictionHandler.class);
-    HttpServlet servlet =
-        new CacheRestApiServlet(
-            handler, new CacheKeyJsonParser(cacheDefinitions(), gson), processorMetrics);
+    HttpServlet servlet = new CacheRestApiServlet(processor, metricsRegistryMock);
     List<CacheKeyCase> cases = CacheKeyCase.all();
 
     for (CacheKeyCase cacheCase : cases) {
-      post(
-          servlet,
-          "/cache/" + cacheCase.forwardedName(),
-          "/" + cacheCase.forwardedName(),
-          cacheCase.keyJson());
+      post(servlet, "/cache/" + cacheCase.forwardedName(), cacheCase.keyJson());
     }
 
     ArgumentCaptor<CacheEntry> evicted = ArgumentCaptor.forClass(CacheEntry.class);
-    verify(handler, times(cases.size())).evict(evicted.capture());
+    verify(cacheEvictionHandlerMock, times(cases.size())).evict(evicted.capture());
     assertThat(evicted.getAllValues())
         .containsExactlyElementsIn(cases.stream().map(CacheKeyCase::expectedEntry).toList())
         .inOrder();
   }
 
-  private void post(
-      HttpServlet servlet, String requestUri, String pathInfo, String singleQuotedBody)
+  private void post(HttpServlet servlet, String requestUri, String singleQuotedBody)
       throws Exception {
     HttpServletRequest request = mock(HttpServletRequest.class);
     when(request.getMethod()).thenReturn("POST");
     when(request.getRequestURI()).thenReturn(requestUri);
-    when(request.getPathInfo()).thenReturn(pathInfo);
     when(request.getContentType()).thenReturn(MediaType.JSON_UTF_8.toString());
     when(request.getReader())
         .thenReturn(new BufferedReader(new StringReader(singleQuotedBody.replace('\'', '"'))));
@@ -268,7 +244,7 @@ public class RestPayloadCompatibilityTest {
 
   private String onlyPostedBody() {
     assertThat(postedBodies).hasSize(1);
-    return postedBodies.get(0);
+    return postedBodies.getFirst();
   }
 
   private static ChangeIndexEvent changeIndexEvent() {
@@ -285,19 +261,5 @@ public class RestPayloadCompatibilityTest {
 
   private static JsonElement parse(String singleQuotedJson) {
     return JsonParser.parseString(singleQuotedJson.replace('\'', '"'));
-  }
-
-  @SuppressWarnings("unchecked")
-  private static DynamicMap<CacheDef<?, ?>> cacheDefinitions() throws IOException {
-    PrivateInternals_DynamicMapImpl<CacheDef<?, ?>> cacheDefs =
-        (PrivateInternals_DynamicMapImpl<CacheDef<?, ?>>) DynamicMap.<CacheDef<?, ?>>emptyMap();
-    for (CacheKeyCase cacheCase : CacheKeyCase.all()) {
-      CacheDef<?, ?> cacheDef = mock(CacheDef.class);
-      when(cacheDef.name()).thenReturn(cacheCase.name());
-      when(cacheDef.keyType()).thenAnswer(_ -> TypeLiteral.get(cacheCase.keyType()));
-      RegistrationHandle unused =
-          cacheDefs.put(cacheCase.pluginName(), cacheCase.name(), Providers.of(cacheDef));
-    }
-    return cacheDefs;
   }
 }

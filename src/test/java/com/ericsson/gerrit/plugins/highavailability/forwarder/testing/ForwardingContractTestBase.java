@@ -15,41 +15,21 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder.testing;
 
 import static com.google.common.truth.Truth.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
+import com.ericsson.gerrit.plugins.highavailability.forwarder.AbstractProcessorTest;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheEntry;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedEventHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexAccountHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexBatchChangeHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexChangeHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexGroupHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexProjectHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedProjectListUpdateHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.Forwarder;
-import com.google.common.collect.ImmutableList;
 import com.google.gerrit.entities.Account;
 import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
-import com.google.gerrit.extensions.registration.DynamicMap;
-import com.google.gerrit.extensions.registration.PrivateInternals_DynamicMapImpl;
-import com.google.gerrit.extensions.registration.RegistrationHandle;
-import com.google.gerrit.server.cache.CacheDef;
 import com.google.gerrit.server.events.Event;
 import com.google.gerrit.server.events.ProjectCreatedEvent;
-import com.google.inject.TypeLiteral;
-import com.google.inject.util.Providers;
 import java.time.Instant;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import org.junit.Before;
 import org.junit.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -61,7 +41,7 @@ import org.mockito.ArgumentCaptor;
  * <p>A test for a transport provides the forwarder, and connects it to the receiving side whose
  * handlers are the mocks of this class.
  */
-public abstract class ForwardingContractTestBase {
+public abstract class ForwardingContractTestBase extends AbstractProcessorTest {
   private static final String PROJECT = "test/project";
   private static final String PROJECT_WITH_SPECIAL_CHARACTERS = "team/my project+x\u00e4";
   private static final int CHANGE_ID = 1;
@@ -71,57 +51,19 @@ public abstract class ForwardingContractTestBase {
   private static final String META_SHA = "0123456789012345678901234567890123456789";
   private static final Instant INDEX_EVENT_CREATED_ON = Instant.ofEpochMilli(1_700_000_000_123L);
 
-  protected final ForwardedIndexAccountHandler indexAccountHandler =
-      mock(ForwardedIndexAccountHandler.class);
-  protected final ForwardedIndexChangeHandler indexChangeHandler =
-      mock(ForwardedIndexChangeHandler.class);
-  protected final ForwardedIndexBatchChangeHandler indexBatchChangeHandler =
-      mock(ForwardedIndexBatchChangeHandler.class);
-  protected final ForwardedIndexGroupHandler indexGroupHandler =
-      mock(ForwardedIndexGroupHandler.class);
-  protected final ForwardedIndexProjectHandler indexProjectHandler =
-      mock(ForwardedIndexProjectHandler.class);
-  protected final ForwardedCacheEvictionHandler cacheEvictionHandler =
-      mock(ForwardedCacheEvictionHandler.class);
-  protected final ForwardedEventHandler eventHandler = mock(ForwardedEventHandler.class);
-  protected final ForwardedProjectListUpdateHandler projectListUpdateHandler =
-      mock(ForwardedProjectListUpdateHandler.class);
-
-  private final List<Object> allHandlers =
-      ImmutableList.of(
-          indexAccountHandler,
-          indexChangeHandler,
-          indexBatchChangeHandler,
-          indexGroupHandler,
-          indexProjectHandler,
-          cacheEvictionHandler,
-          eventHandler,
-          projectListUpdateHandler);
-
   /** The forwarder under test, available once the {@code Before} methods have run. */
   protected abstract Forwarder forwarder();
 
   /** Hands everything which has been forwarded so far to the receiving side. */
   protected abstract void deliverToReceiver() throws Exception;
 
-  @Before
-  public void stubHandlers() throws Exception {
-    when(indexAccountHandler.index(any())).thenReturn(done());
-    when(indexChangeHandler.index(any(), any(), any())).thenReturn(done());
-    when(indexChangeHandler.delete(any(), any())).thenReturn(done());
-    when(indexChangeHandler.deleteAllForProject(any())).thenReturn(done());
-    when(indexBatchChangeHandler.index(any(), any(), any())).thenReturn(done());
-    when(indexGroupHandler.index(any())).thenReturn(done());
-    when(indexProjectHandler.index(any())).thenReturn(done());
-  }
-
   @Test
   public void indexAccount() throws Exception {
     forwarder().indexAccount(ACCOUNT_ID).get();
     deliverToReceiver();
 
-    verify(indexAccountHandler).index(Account.id(ACCOUNT_ID));
-    verifyNoOtherHandlerInteractions(indexAccountHandler);
+    verify(indexAccountHandlerMock).index(Account.id(ACCOUNT_ID));
+    verifyOtherHandlersNotUsed(indexAccountHandlerMock);
   }
 
   @Test
@@ -131,8 +73,9 @@ public abstract class ForwardingContractTestBase {
     forwarder().indexChange(PROJECT, CHANGE_ID, indexEvent).get();
     deliverToReceiver();
 
-    verify(indexChangeHandler).index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), indexEvent);
-    verifyNoOtherHandlerInteractions(indexChangeHandler);
+    verify(indexChangeHandlerMock)
+        .index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), indexEvent);
+    verifyOtherHandlersNotUsed(indexChangeHandlerMock);
   }
 
   @Test
@@ -141,8 +84,9 @@ public abstract class ForwardingContractTestBase {
     forwarder().indexChange(PROJECT, CHANGE_ID, indexEvent).get();
     deliverToReceiver();
 
-    verify(indexChangeHandler).index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), indexEvent);
-    verifyNoOtherHandlerInteractions(indexChangeHandler);
+    verify(indexChangeHandlerMock)
+        .index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), indexEvent);
+    verifyOtherHandlersNotUsed(indexChangeHandlerMock);
   }
 
   @Test
@@ -152,7 +96,7 @@ public abstract class ForwardingContractTestBase {
     forwarder().indexChange(PROJECT_WITH_SPECIAL_CHARACTERS, CHANGE_ID, indexEvent).get();
     deliverToReceiver();
 
-    verify(indexChangeHandler)
+    verify(indexChangeHandlerMock)
         .index(Project.nameKey(PROJECT_WITH_SPECIAL_CHARACTERS), Change.id(CHANGE_ID), indexEvent);
   }
 
@@ -163,9 +107,9 @@ public abstract class ForwardingContractTestBase {
     forwarder().batchIndexChange(PROJECT, CHANGE_ID, indexEvent).get();
     deliverToReceiver();
 
-    verify(indexBatchChangeHandler)
+    verify(indexBatchChangeHandlerMock)
         .index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), indexEvent);
-    verifyNoOtherHandlerInteractions(indexBatchChangeHandler);
+    verifyOtherHandlersNotUsed(indexBatchChangeHandlerMock);
   }
 
   @Test
@@ -173,8 +117,8 @@ public abstract class ForwardingContractTestBase {
     forwarder().deleteChangeFromIndex(PROJECT, CHANGE_ID).get();
     deliverToReceiver();
 
-    verify(indexChangeHandler).delete(Project.nameKey(PROJECT), Change.id(CHANGE_ID));
-    verifyNoOtherHandlerInteractions(indexChangeHandler);
+    verify(indexChangeHandlerMock).delete(Project.nameKey(PROJECT), Change.id(CHANGE_ID));
+    verifyOtherHandlersNotUsed(indexChangeHandlerMock);
   }
 
   @Test
@@ -182,8 +126,8 @@ public abstract class ForwardingContractTestBase {
     forwarder().deleteAllChangesForProject(PROJECT).get();
     deliverToReceiver();
 
-    verify(indexChangeHandler).deleteAllForProject(Project.nameKey(PROJECT));
-    verifyNoOtherHandlerInteractions(indexChangeHandler);
+    verify(indexChangeHandlerMock).deleteAllForProject(Project.nameKey(PROJECT));
+    verifyOtherHandlersNotUsed(indexChangeHandlerMock);
   }
 
   @Test
@@ -191,8 +135,8 @@ public abstract class ForwardingContractTestBase {
     forwarder().indexGroup(GROUP_UUID).get();
     deliverToReceiver();
 
-    verify(indexGroupHandler).index(AccountGroup.uuid(GROUP_UUID));
-    verifyNoOtherHandlerInteractions(indexGroupHandler);
+    verify(indexGroupHandlerMock).index(AccountGroup.uuid(GROUP_UUID));
+    verifyOtherHandlersNotUsed(indexGroupHandlerMock);
   }
 
   @Test
@@ -200,8 +144,8 @@ public abstract class ForwardingContractTestBase {
     forwarder().indexProject(PROJECT).get();
     deliverToReceiver();
 
-    verify(indexProjectHandler).index(Project.nameKey(PROJECT));
-    verifyNoOtherHandlerInteractions(indexProjectHandler);
+    verify(indexProjectHandlerMock).index(Project.nameKey(PROJECT));
+    verifyOtherHandlersNotUsed(indexProjectHandlerMock);
   }
 
   @Test
@@ -209,7 +153,7 @@ public abstract class ForwardingContractTestBase {
     forwarder().indexProject(PROJECT_WITH_SPECIAL_CHARACTERS).get();
     deliverToReceiver();
 
-    verify(indexProjectHandler).index(Project.nameKey(PROJECT_WITH_SPECIAL_CHARACTERS));
+    verify(indexProjectHandlerMock).index(Project.nameKey(PROJECT_WITH_SPECIAL_CHARACTERS));
   }
 
   @Test
@@ -222,13 +166,13 @@ public abstract class ForwardingContractTestBase {
     deliverToReceiver();
 
     ArgumentCaptor<Event> dispatched = ArgumentCaptor.forClass(Event.class);
-    verify(eventHandler).dispatch(dispatched.capture());
+    verify(eventHandlerMock).dispatch(dispatched.capture());
     assertThat(dispatched.getValue()).isInstanceOf(ProjectCreatedEvent.class);
     ProjectCreatedEvent received = (ProjectCreatedEvent) dispatched.getValue();
     assertThat(received.projectName).isEqualTo(PROJECT);
     assertThat(received.headName).isEqualTo("refs/heads/master");
     assertThat(received.eventCreatedOn).isEqualTo(1_700_000_000L);
-    verifyNoOtherHandlerInteractions(eventHandler);
+    verifyOtherHandlersNotUsed(eventHandlerMock);
   }
 
   @Test
@@ -236,8 +180,8 @@ public abstract class ForwardingContractTestBase {
     forwarder().addToProjectList(PROJECT).get();
     deliverToReceiver();
 
-    verify(projectListUpdateHandler).update(PROJECT, false);
-    verifyNoOtherHandlerInteractions(projectListUpdateHandler);
+    verify(projectListUpdateHandlerMock).update(PROJECT, false);
+    verifyOtherHandlersNotUsed(projectListUpdateHandlerMock);
   }
 
   @Test
@@ -245,8 +189,8 @@ public abstract class ForwardingContractTestBase {
     forwarder().removeFromProjectList(PROJECT).get();
     deliverToReceiver();
 
-    verify(projectListUpdateHandler).update(PROJECT, true);
-    verifyNoOtherHandlerInteractions(projectListUpdateHandler);
+    verify(projectListUpdateHandlerMock).update(PROJECT, true);
+    verifyOtherHandlersNotUsed(projectListUpdateHandlerMock);
   }
 
   /**
@@ -262,37 +206,10 @@ public abstract class ForwardingContractTestBase {
     deliverToReceiver();
 
     ArgumentCaptor<CacheEntry> evicted = ArgumentCaptor.forClass(CacheEntry.class);
-    verify(cacheEvictionHandler, times(cases.size())).evict(evicted.capture());
+    verify(cacheEvictionHandlerMock, times(cases.size())).evict(evicted.capture());
     assertThat(evicted.getAllValues())
         .containsExactlyElementsIn(cases.stream().map(CacheKeyCase::expectedEntry).toList())
         .inOrder();
-    verifyNoOtherHandlerInteractions(cacheEvictionHandler);
-  }
-
-  private void verifyNoOtherHandlerInteractions(Object usedHandler) {
-    for (Object handler : allHandlers) {
-      if (handler != usedHandler) {
-        verifyNoInteractions(handler);
-      }
-    }
-  }
-
-  /** The servlet finds the type of a cache key in the definition of the cache. */
-  @SuppressWarnings("unchecked")
-  public static DynamicMap<CacheDef<?, ?>> cacheDefinitions() {
-    PrivateInternals_DynamicMapImpl<CacheDef<?, ?>> cacheDefs =
-        (PrivateInternals_DynamicMapImpl<CacheDef<?, ?>>) DynamicMap.<CacheDef<?, ?>>emptyMap();
-    for (CacheKeyCase cacheCase : CacheKeyCase.all()) {
-      CacheDef<?, ?> cacheDef = mock(CacheDef.class);
-      when(cacheDef.name()).thenReturn(cacheCase.name());
-      when(cacheDef.keyType()).thenAnswer(_ -> TypeLiteral.get(cacheCase.keyType()));
-      RegistrationHandle unused =
-          cacheDefs.put(cacheCase.pluginName(), cacheCase.name(), Providers.of(cacheDef));
-    }
-    return cacheDefs;
-  }
-
-  private static CompletableFuture<Boolean> done() {
-    return CompletableFuture.completedFuture(true);
+    verifyOtherHandlersNotUsed(cacheEvictionHandlerMock);
   }
 }

@@ -18,6 +18,7 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandsGson;
 import com.google.gerrit.extensions.restapi.BadRequestException;
 import com.google.gson.Gson;
+import com.google.gson.JsonParseException;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 
@@ -34,6 +35,8 @@ class ChangeIndexEventParser {
   ChangeIndexEvent parse(String body) throws BadRequestException {
     try {
       return gson.fromJson(body, ChangeIndexEvent.class);
+    } catch (JsonParseException e) {
+      throw new BadRequestException("Unable to parse ChangeIndexEvent.", e);
     } catch (RuntimeException e) {
       if (e.getCause() instanceof NullPointerException npe) {
         throw new BadRequestException(npe.getMessage(), e);
