@@ -22,13 +22,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheNotFoundException;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheEntry;
 import com.google.common.net.MediaType;
-import com.google.gerrit.extensions.registration.DynamicMap;
-import com.google.gson.Gson;
+import com.google.gerrit.extensions.restapi.BadRequestException;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
@@ -40,122 +36,114 @@ import org.junit.runner.RunWith;
 import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
+/**
+ * Tests the mapping of the request URI to the evicted cache. The request URIs have the same shape
+ * as the ones sent by {@link RestForwarder#evict}: {@code
+ * /plugins/high-availability/cache/<cacheName>}, where {@code <cacheName>} is {@code <cache>} for
+ * core caches and {@code <plugin>.<cache>} for plugin caches. Parsing of the key itself is covered
+ * by {@link CacheKeyJsonParserTest}.
+ */
 @RunWith(MockitoJUnitRunner.class)
-public class CacheRestApiServletTest {
+public class CacheRestApiServletTest extends AbstractProcessorRestApiServletTest {
+  private static final String CACHE_ENDPOINT = "/plugins/high-availability/cache/";
+  private static final String KEY_JSON = "{\"id\":1}";
+  private static final Object PARSED_KEY = new Object();
+
   @Mock private HttpServletRequest requestMock;
   @Mock private HttpServletResponse responseMock;
-  @Mock private ForwardedCacheEvictionHandler forwardedCacheEvictionHandlerMock;
-  @Mock private ProcessorMetricsRegistry metricsRegistry;
-  @Mock ProcessorMetrics metrics;
   private CacheRestApiServlet servlet;
 
   @Before
   public void setUp() {
-    when(metricsRegistry.get(any())).thenReturn(metrics);
-    servlet =
-        new CacheRestApiServlet(
-            forwardedCacheEvictionHandlerMock,
-            new CacheKeyJsonParser(new Gson(), DynamicMap.emptyMap()),
-            metricsRegistry);
+    servlet = new CacheRestApiServlet(processor, metricsRegistryMock);
   }
 
   @Test
   public void evictAccounts() throws Exception {
-    configureMocksFor(Constants.ACCOUNTS);
-    verifyResponseIsOK();
+    postEviction(Constants.ACCOUNTS);
+    verifyEvicted(Constants.GERRIT, Constants.ACCOUNTS);
   }
 
   @Test
   public void evictProjectList() throws Exception {
-    configureMocksFor(Constants.PROJECT_LIST);
-    verifyResponseIsOK();
+    postEviction(Constants.PROJECT_LIST);
+    verifyEvicted(Constants.GERRIT, Constants.PROJECT_LIST);
   }
 
   @Test
   public void evictGroups() throws Exception {
-    configureMocksFor(Constants.GROUPS);
-    verifyResponseIsOK();
+    postEviction(Constants.GROUPS);
+    verifyEvicted(Constants.GERRIT, Constants.GROUPS);
   }
 
   @Test
   public void evictGroupsByInclude() throws Exception {
-    configureMocksFor(Constants.GROUPS_BYINCLUDE);
-    verifyResponseIsOK();
+    postEviction(Constants.GROUPS_BYINCLUDE);
+    verifyEvicted(Constants.GERRIT, Constants.GROUPS_BYINCLUDE);
   }
 
   @Test
   public void evictGroupsMembers() throws Exception {
-    configureMocksFor(Constants.GROUPS_MEMBERS);
-    verifyResponseIsOK();
-  }
-
-  @Test
-  public void evictPluginCache() throws Exception {
-    configureMocksFor("my-plugin", "my-cache");
-    verifyResponseIsOK();
+    postEviction(Constants.GROUPS_MEMBERS);
+    verifyEvicted(Constants.GERRIT, Constants.GROUPS_MEMBERS);
   }
 
   @Test
   public void evictTokensCache() throws Exception {
-    configureMocksFor(Constants.TOKENS);
-    verifyResponseIsOK();
+    postEviction(Constants.TOKENS);
+    verifyEvicted(Constants.GERRIT, Constants.TOKENS);
   }
 
   @Test
-  public void evictDefault() throws Exception {
-    configureMocksFor(Constants.PROJECTS);
-    verifyResponseIsOK();
+  public void evictProjects() throws Exception {
+    postEviction(Constants.PROJECTS);
+    verifyEvicted(Constants.GERRIT, Constants.PROJECTS);
+  }
+
+  @Test
+  public void evictPluginCache() throws Exception {
+    postEviction("my-plugin.my-cache");
+    verifyEvicted("my-plugin", "my-cache");
+  }
+
+  @Test
+  public void evictPluginCacheWithDotInCacheName() throws Exception {
+    postEviction("my-plugin.my.cache");
+    verifyEvicted("my-plugin", "my.cache");
   }
 
   @Test
   public void badRequest() throws Exception {
-    when(requestMock.getPathInfo()).thenReturn("/someCache");
-    String errorMessage = "someError";
+    when(requestMock.getRequestURI()).thenReturn(CACHE_ENDPOINT + "someCache");
     when(requestMock.getContentType()).thenReturn(MediaType.JSON_UTF_8.toString());
-    doThrow(new IOException(errorMessage)).when(requestMock).getReader();
+    doThrow(new IOException("someError")).when(requestMock).getReader();
+
     servlet.doPost(requestMock, responseMock);
-    verify(responseMock).sendError(SC_BAD_REQUEST, errorMessage);
+
+    verify(responseMock).sendError(SC_BAD_REQUEST, "Failed to parse EvictCache command");
   }
 
   @Test
   public void badRequestCausedByCacheNotFound() throws Exception {
-    String pluginName = "somePlugin";
-    String cacheName = "nonexistingCache";
-    configureMocksFor(pluginName, cacheName);
-    CacheNotFoundException e = new CacheNotFoundException(pluginName, cacheName);
-    doThrow(e).when(forwardedCacheEvictionHandlerMock).evict(any());
-    servlet.doPost(requestMock, responseMock);
+    BadRequestException e = new BadRequestException("cache not found");
+    doThrow(e).when(cacheEvictionHandlerMock).evict(any());
+
+    postEviction("somePlugin.nonexistingCache");
+
     verify(responseMock).sendError(SC_BAD_REQUEST, e.getMessage());
   }
 
-  private void verifyResponseIsOK() throws Exception {
-    servlet.doPost(requestMock, responseMock);
-    verify(responseMock).setStatus(SC_NO_CONTENT);
-  }
-
-  private void configureMocksFor(String cacheName) throws Exception {
-    configureMocksFor(Constants.GERRIT, cacheName);
-  }
-
-  private void configureMocksFor(String pluginName, String cacheName) throws Exception {
-    if (Constants.GERRIT.equals(pluginName)) {
-      when(requestMock.getPathInfo()).thenReturn("/" + cacheName);
-    } else {
-      when(requestMock.getPathInfo()).thenReturn("/" + pluginName + "." + cacheName);
-    }
+  private void postEviction(String cacheName) throws Exception {
+    when(requestMock.getRequestURI()).thenReturn(CACHE_ENDPOINT + cacheName);
     when(requestMock.getContentType()).thenReturn(MediaType.JSON_UTF_8.toString());
+    when(requestMock.getReader()).thenReturn(new BufferedReader(new StringReader(KEY_JSON)));
+    when(cacheKeyJsonParser.fromJson(cacheName, KEY_JSON)).thenReturn(PARSED_KEY);
 
-    StringReader reader;
-    if (Constants.PROJECTS.equals(cacheName)) {
-      reader = new StringReader("abc");
-    } else if (Constants.GROUPS_BYINCLUDE.equals(cacheName)
-        || Constants.GROUPS_MEMBERS.equals(cacheName)) {
-      reader = new StringReader("{\"uuid\":\"abcd1234\"}");
-    } else if (Constants.TOKENS.equals(cacheName)) {
-      reader = new StringReader("{\"id\":\"1234\"}");
-    } else {
-      reader = new StringReader("{}");
-    }
-    when(requestMock.getReader()).thenReturn(new BufferedReader(reader));
+    servlet.doPost(requestMock, responseMock);
+  }
+
+  private void verifyEvicted(String pluginName, String cacheName) throws Exception {
+    verify(cacheEvictionHandlerMock).evict(new CacheEntry(pluginName, cacheName, PARSED_KEY));
+    verify(responseMock).setStatus(SC_NO_CONTENT);
   }
 }
