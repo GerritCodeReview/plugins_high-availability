@@ -15,30 +15,35 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
 import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexGroupHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.Command;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.IndexGroup;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.AbstractRestApiServlet.Method;
 import com.google.gerrit.entities.AccountGroup;
+import com.google.gerrit.extensions.restapi.RestApiException;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
 
 @Singleton
-class IndexGroupRestApiServlet extends AbstractIndexRestApiServlet {
+class IndexGroupRestApiServlet extends AbstractRestApiServlet {
   private static final long serialVersionUID = -1L;
 
-  private final ForwardedIndexGroupHandler handler;
-
   @Inject
-  IndexGroupRestApiServlet(
-      ForwardedIndexGroupHandler handler, ProcessorMetricsRegistry metricRegistry) {
-    super(IndexName.GROUP, metricRegistry, EventType.INDEX_GROUP_UPDATE, null);
-    this.handler = handler;
+  IndexGroupRestApiServlet(CommandProcessor processor, ProcessorMetricsRegistry metricRegistry) {
+    super(processor, metricRegistry);
   }
 
   @Override
-  protected boolean processPostRequest(HttpServletRequest req, HttpServletResponse rsp) {
+  public Command getPostCommand(HttpServletRequest req) throws RestApiException {
     AccountGroup.UUID uuid = AccountGroup.uuid(extractRawId(req));
-    return process(req, rsp, _ -> handler.index(uuid));
+    ForwardedMessageLogger.log(req, null);
+    return new IndexGroup(uuid.get(), getEventCreatedOnFromHeader(req));
+  }
+
+  @Override
+  EventType getEventType(Method method) {
+    return EventType.INDEX_GROUP_UPDATE;
   }
 }

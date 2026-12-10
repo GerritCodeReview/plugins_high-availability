@@ -14,7 +14,6 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder.jgroups;
 
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.ForwardingContractTestBase.cacheDefinitions;
 import static com.google.common.truth.Truth.assertThat;
 import static com.google.common.truth.Truth.assertWithMessage;
 import static org.mockito.ArgumentMatchers.any;
@@ -25,33 +24,19 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.Configuration;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.AbstractProcessorTest;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheEntry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheKeyJsonParser;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedEventHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexAccountHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexBatchChangeHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexChangeHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexGroupHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexProjectHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedProjectListUpdateHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessorImpl;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.testing.CacheKeyCase;
 import com.google.gerrit.entities.Account;
 import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
 import com.google.gerrit.server.events.Event;
-import com.google.gerrit.server.events.EventGsonProvider;
 import com.google.gerrit.server.events.ProjectCreatedEvent;
 import com.google.gerrit.server.git.WorkQueue;
-import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -61,7 +46,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import org.jgroups.Address;
 import org.jgroups.Message;
@@ -87,7 +71,7 @@ import org.mockito.ArgumentCaptor;
  * <p>The member {@code eventCreatedOn} is the time of forwarding for most of the messages. The
  * sending tests only check that it is the current time and compare the rest of the message.
  */
-public class JGroupsPayloadCompatibilityTest {
+public class JGroupsPayloadCompatibilityTest extends AbstractProcessorTest {
   private static final Address LOCAL = new UUID(1, 1);
   private static final Address PEER = new UUID(2, 2);
 
@@ -139,25 +123,7 @@ public class JGroupsPayloadCompatibilityTest {
       "{'projectName':'test/project','type':'PROJECT_LIST_DELETION',"
           + "'eventCreatedOn':1700000000123}";
 
-  private final Gson gson =
-      new ForwarderCommandsModule().buildCommandsGson(new EventGsonProvider().get());
   private final List<String> sentMessages = new ArrayList<>();
-
-  private final ForwardedIndexAccountHandler indexAccountHandler =
-      mock(ForwardedIndexAccountHandler.class);
-  private final ForwardedIndexChangeHandler indexChangeHandler =
-      mock(ForwardedIndexChangeHandler.class);
-  private final ForwardedIndexBatchChangeHandler indexBatchChangeHandler =
-      mock(ForwardedIndexBatchChangeHandler.class);
-  private final ForwardedIndexGroupHandler indexGroupHandler =
-      mock(ForwardedIndexGroupHandler.class);
-  private final ForwardedIndexProjectHandler indexProjectHandler =
-      mock(ForwardedIndexProjectHandler.class);
-  private final ForwardedCacheEvictionHandler cacheEvictionHandler =
-      mock(ForwardedCacheEvictionHandler.class);
-  private final ForwardedEventHandler eventHandler = mock(ForwardedEventHandler.class);
-  private final ForwardedProjectListUpdateHandler projectListUpdateHandler =
-      mock(ForwardedProjectListUpdateHandler.class);
 
   private JGroupsForwarder forwarder;
   private JGroupsMessageProcessor receiver;
@@ -166,7 +132,7 @@ public class JGroupsPayloadCompatibilityTest {
   @Before
   public void setUp() throws Exception {
     forwarder = createForwarder();
-    receiver = createReceiver();
+    receiver = new JGroupsMessageProcessor(gson, processor);
     testStartedAt = Instant.now().truncatedTo(ChronoUnit.MILLIS);
   }
 
@@ -267,14 +233,14 @@ public class JGroupsPayloadCompatibilityTest {
   public void receiveIndexAccountMessage() throws Exception {
     receive(INDEX_ACCOUNT_JSON);
 
-    verify(indexAccountHandler).index(Account.id(ACCOUNT_ID));
+    verify(indexAccountHandlerMock).index(Account.id(ACCOUNT_ID));
   }
 
   @Test
   public void receiveIndexChangeMessage() throws Exception {
     receive(INDEX_CHANGE_UPDATE_JSON);
 
-    verify(indexChangeHandler)
+    verify(indexChangeHandlerMock)
         .index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent(TARGET_SHA));
   }
 
@@ -282,7 +248,7 @@ public class JGroupsPayloadCompatibilityTest {
   public void receiveIndexChangeWithoutTargetShaMessage() throws Exception {
     receive(INDEX_CHANGE_UPDATE_WITHOUT_TARGET_SHA_JSON);
 
-    verify(indexChangeHandler)
+    verify(indexChangeHandlerMock)
         .index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent(null));
   }
 
@@ -290,7 +256,7 @@ public class JGroupsPayloadCompatibilityTest {
   public void receiveBatchIndexChangeMessage() throws Exception {
     receive(INDEX_CHANGE_UPDATE_BATCH_JSON);
 
-    verify(indexBatchChangeHandler)
+    verify(indexBatchChangeHandlerMock)
         .index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent(TARGET_SHA));
   }
 
@@ -298,28 +264,28 @@ public class JGroupsPayloadCompatibilityTest {
   public void receiveDeleteChangeMessage() throws Exception {
     receive(DELETE_CHANGE_JSON);
 
-    verify(indexChangeHandler).delete(Project.nameKey(PROJECT), Change.id(CHANGE_ID));
+    verify(indexChangeHandlerMock).delete(Project.nameKey(PROJECT), Change.id(CHANGE_ID));
   }
 
   @Test
   public void receiveDeleteAllChangesMessage() throws Exception {
     receive(DELETE_ALL_CHANGES_JSON);
 
-    verify(indexChangeHandler).deleteAllForProject(Project.nameKey(PROJECT));
+    verify(indexChangeHandlerMock).deleteAllForProject(Project.nameKey(PROJECT));
   }
 
   @Test
   public void receiveIndexGroupMessage() throws Exception {
     receive(INDEX_GROUP_JSON);
 
-    verify(indexGroupHandler).index(AccountGroup.uuid(GROUP_UUID));
+    verify(indexGroupHandlerMock).index(AccountGroup.uuid(GROUP_UUID));
   }
 
   @Test
   public void receiveIndexProjectMessage() throws Exception {
     receive(INDEX_PROJECT_JSON);
 
-    verify(indexProjectHandler).index(Project.nameKey(PROJECT));
+    verify(indexProjectHandlerMock).index(Project.nameKey(PROJECT));
   }
 
   @Test
@@ -327,7 +293,7 @@ public class JGroupsPayloadCompatibilityTest {
     receive(EVENT_SENT_JSON);
 
     ArgumentCaptor<Event> dispatched = ArgumentCaptor.forClass(Event.class);
-    verify(eventHandler).dispatch(dispatched.capture());
+    verify(eventHandlerMock).dispatch(dispatched.capture());
     assertThat(dispatched.getValue()).isInstanceOf(ProjectCreatedEvent.class);
     ProjectCreatedEvent received = (ProjectCreatedEvent) dispatched.getValue();
     assertThat(received.projectName).isEqualTo(PROJECT);
@@ -339,14 +305,14 @@ public class JGroupsPayloadCompatibilityTest {
   public void receiveAddToProjectListMessage() throws Exception {
     receive(ADD_TO_PROJECT_LIST_JSON);
 
-    verify(projectListUpdateHandler).update(PROJECT, false);
+    verify(projectListUpdateHandlerMock).update(PROJECT, false);
   }
 
   @Test
   public void receiveRemoveFromProjectListMessage() throws Exception {
     receive(REMOVE_FROM_PROJECT_LIST_JSON);
 
-    verify(projectListUpdateHandler).update(PROJECT, true);
+    verify(projectListUpdateHandlerMock).update(PROJECT, true);
   }
 
   /**
@@ -367,7 +333,7 @@ public class JGroupsPayloadCompatibilityTest {
     }
 
     ArgumentCaptor<CacheEntry> evicted = ArgumentCaptor.forClass(CacheEntry.class);
-    verify(cacheEvictionHandler, times(cases.size())).evict(evicted.capture());
+    verify(cacheEvictionHandlerMock, times(cases.size())).evict(evicted.capture());
     assertThat(evicted.getAllValues())
         .containsExactlyElementsIn(cases.stream().map(CacheKeyCase::expectedEntry).toList())
         .inOrder();
@@ -402,7 +368,7 @@ public class JGroupsPayloadCompatibilityTest {
 
   private String onlySentMessage() {
     assertThat(sentMessages).hasSize(1);
-    return sentMessages.get(0);
+    return sentMessages.getFirst();
   }
 
   private static ChangeIndexEvent changeIndexEvent(String targetSha) {
@@ -447,35 +413,5 @@ public class JGroupsPayloadCompatibilityTest {
 
     return new JGroupsForwarder(
         dispatcher, cfg, gson, new FailsafeExecutorProvider(cfg, workQueue).get(), metricsRegistry);
-  }
-
-  private JGroupsMessageProcessor createReceiver() throws Exception {
-    when(indexAccountHandler.index(any())).thenReturn(done());
-    when(indexChangeHandler.index(any(), any(), any())).thenReturn(done());
-    when(indexChangeHandler.delete(any(), any())).thenReturn(done());
-    when(indexChangeHandler.deleteAllForProject(any())).thenReturn(done());
-    when(indexBatchChangeHandler.index(any(), any(), any())).thenReturn(done());
-    when(indexGroupHandler.index(any())).thenReturn(done());
-    when(indexProjectHandler.index(any())).thenReturn(done());
-    ProcessorMetricsRegistry metricsRegistry = mock(ProcessorMetricsRegistry.class);
-    when(metricsRegistry.get(any())).thenReturn(mock(ProcessorMetrics.class));
-
-    return new JGroupsMessageProcessor(
-        gson,
-        new CommandProcessorImpl(
-            indexChangeHandler,
-            indexBatchChangeHandler,
-            indexAccountHandler,
-            indexGroupHandler,
-            indexProjectHandler,
-            cacheEvictionHandler,
-            new CacheKeyJsonParser(cacheDefinitions(), gson),
-            eventHandler,
-            projectListUpdateHandler,
-            metricsRegistry));
-  }
-
-  private static CompletableFuture<Boolean> done() {
-    return CompletableFuture.completedFuture(true);
   }
 }

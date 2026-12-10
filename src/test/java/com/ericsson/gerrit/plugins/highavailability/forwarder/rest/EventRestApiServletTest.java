@@ -23,18 +23,16 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.ericsson.gerrit.plugins.highavailability.forwarder.AbstractProcessorTest;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedEventHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessorImpl;
 import com.google.common.net.MediaType;
 import com.google.gerrit.entities.Project;
 import com.google.gerrit.server.events.EventDispatcher;
-import com.google.gerrit.server.events.EventGsonProvider;
 import com.google.gerrit.server.events.EventTypes;
 import com.google.gerrit.server.events.RefEvent;
 import com.google.gerrit.server.permissions.PermissionBackendException;
-import com.google.gson.Gson;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.StringReader;
@@ -49,16 +47,12 @@ import org.mockito.Mockito;
 import org.mockito.junit.MockitoJUnitRunner;
 
 @RunWith(MockitoJUnitRunner.class)
-public class EventRestApiServletTest {
+public class EventRestApiServletTest extends AbstractProcessorTest {
   private static final String ERR_MSG = "some Error";
 
-  @Mock private ForwardedEventHandler forwardedEventHandlerMock;
   @Mock private HttpServletRequest requestMock;
   @Mock private HttpServletResponse responseMock;
-  @Mock private ProcessorMetricsRegistry metricsRegistryMock;
-  @Mock private ProcessorMetrics metrics;
   private EventRestApiServlet eventRestApiServlet;
-  private Gson gson = ForwarderCommandsModule.buildCommandsGson(new EventGsonProvider().get());
 
   @BeforeClass
   public static void setup() {
@@ -68,8 +62,7 @@ public class EventRestApiServletTest {
   @Before
   public void createEventsRestApiServlet() throws Exception {
     when(metricsRegistryMock.get(any())).thenReturn(metrics);
-    eventRestApiServlet =
-        new EventRestApiServlet(forwardedEventHandlerMock, gson, metricsRegistryMock);
+    eventRestApiServlet = new EventRestApiServlet(gson, processor, metricsRegistryMock);
     when(requestMock.getContentType()).thenReturn(MediaType.JSON_UTF_8.toString());
   }
 
@@ -83,7 +76,7 @@ public class EventRestApiServletTest {
 
     eventRestApiServlet.doPost(requestMock, responseMock);
 
-    verify(forwardedEventHandlerMock).dispatch(any(RefReplicationDoneEvent.class));
+    verify(eventHandlerMock).dispatch(any(RefReplicationDoneEvent.class));
     verify(responseMock).setStatus(SC_NO_CONTENT);
   }
 
@@ -95,12 +88,24 @@ public class EventRestApiServletTest {
             + "\"ref-replication-done\",\"eventCreatedOn\":1451415011}";
     when(requestMock.getReader()).thenReturn(new BufferedReader(new StringReader(event)));
 
-    EventDispatcher dispatcher = Mockito.mock(EventDispatcher.class);
+    EventDispatcher throwingDispatcher = Mockito.mock(EventDispatcher.class);
     doThrow(new PermissionBackendException(ERR_MSG))
-        .when(dispatcher)
+        .when(throwingDispatcher)
         .postEvent(any(RefReplicationDoneEvent.class));
-    ForwardedEventHandler forwardedEventHandler = new ForwardedEventHandler(dispatcher);
-    eventRestApiServlet = new EventRestApiServlet(forwardedEventHandler, gson, metricsRegistryMock);
+    ForwardedEventHandler failingHandler = new ForwardedEventHandler(throwingDispatcher);
+    CommandProcessor failingProcessor =
+        new CommandProcessorImpl(
+            indexChangeHandlerMock,
+            indexBatchChangeHandlerMock,
+            indexAccountHandlerMock,
+            indexGroupHandlerMock,
+            indexProjectHandlerMock,
+            cacheEvictionHandlerMock,
+            cacheKeyJsonParser,
+            failingHandler,
+            projectListUpdateHandlerMock,
+            metricsRegistryMock);
+    eventRestApiServlet = new EventRestApiServlet(gson, failingProcessor, metricsRegistryMock);
     eventRestApiServlet.doPost(requestMock, responseMock);
     verify(responseMock).setStatus(SC_NO_CONTENT);
   }
@@ -109,7 +114,7 @@ public class EventRestApiServletTest {
   public void testDoPostBadRequest() throws Exception {
     doThrow(new IOException(ERR_MSG)).when(requestMock).getReader();
     eventRestApiServlet.doPost(requestMock, responseMock);
-    verify(responseMock).sendError(SC_BAD_REQUEST, ERR_MSG);
+    verify(responseMock).sendError(SC_BAD_REQUEST, "Unable to parse forwarded event");
   }
 
   @Test
@@ -119,15 +124,6 @@ public class EventRestApiServletTest {
     verify(responseMock)
         .sendError(
             SC_UNSUPPORTED_MEDIA_TYPE, "Expecting " + JSON_UTF_8.toString() + " content type");
-  }
-
-  @Test
-  public void testDoPostErrorWhileSendingErrorMessage() throws Exception {
-    doThrow(new IOException(ERR_MSG)).when(requestMock).getReader();
-    doThrow(new IOException("someOtherError"))
-        .when(responseMock)
-        .sendError(SC_BAD_REQUEST, ERR_MSG);
-    eventRestApiServlet.doPost(requestMock, responseMock);
   }
 
   static class RefReplicationDoneEvent extends RefEvent {
