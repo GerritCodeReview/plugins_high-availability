@@ -15,39 +15,41 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
+import static javax.servlet.http.HttpServletResponse.SC_BAD_REQUEST;
+import static javax.servlet.http.HttpServletResponse.SC_CONFLICT;
+import static javax.servlet.http.HttpServletResponse.SC_METHOD_NOT_ALLOWED;
+import static javax.servlet.http.HttpServletResponse.SC_NO_CONTENT;
+import static javax.servlet.http.HttpServletResponse.SC_UNSUPPORTED_MEDIA_TYPE;
 
-import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.Command;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.EventRestApiServlet.UnsupportedMediaTypeException;
 import com.google.common.base.Strings;
 import com.google.common.flogger.FluentLogger;
 import com.google.common.io.CharStreams;
-import com.google.gerrit.common.Nullable;
-import com.google.gerrit.extensions.restapi.NotImplementedException;
+import com.google.gerrit.extensions.restapi.MethodNotAllowedException;
+import com.google.gerrit.extensions.restapi.RestApiException;
 import java.io.IOException;
 import java.time.Instant;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
-public abstract class AbstractRestApiServlet extends HttpServlet {
+public abstract class AbstractRestApiServlet extends HttpServlet implements RestCommandParser {
   private static final long serialVersionUID = 1L;
   protected static final FluentLogger log = FluentLogger.forEnclosingClass();
 
-  private final ProcessorMetrics postMetrics;
-  private final ProcessorMetrics deleteMetrics;
+  private final CommandProcessor processor;
 
-  public AbstractRestApiServlet(
-      ProcessorMetricsRegistry metricsRegistry,
-      EventType postEventType,
-      @Nullable EventType deleteEventType) {
+  enum Method {
+    POST,
+    DELETE
+  }
+
+  public AbstractRestApiServlet(CommandProcessor processor) {
     super();
-    this.postMetrics = metricsRegistry.get(postEventType);
-    if (deleteEventType != null) {
-      this.deleteMetrics = metricsRegistry.get(deleteEventType);
-    } else {
-      this.deleteMetrics = null;
-    }
+    this.processor = processor;
   }
 
   protected static void setHeaders(HttpServletResponse rsp) {
@@ -57,28 +59,36 @@ public abstract class AbstractRestApiServlet extends HttpServlet {
 
   @Override
   public final void doPost(HttpServletRequest req, HttpServletResponse rsp) {
-    setHeaders(rsp);
-    Instant start = Instant.now();
-
-    boolean success = processPostRequest(req, rsp);
-
-    postMetrics.record(getEventCreatedOnFromHeader(req), start, success);
+    process(Method.POST, req, rsp);
   }
 
   @Override
   public final void doDelete(HttpServletRequest req, HttpServletResponse rsp) {
-    setHeaders(rsp);
-    Instant start = Instant.now();
+    process(Method.DELETE, req, rsp);
+  }
 
+  private void process(Method method, HttpServletRequest req, HttpServletResponse rsp) {
     try {
-      boolean success = processDeleteRequest(req, rsp);
-      deleteMetrics.record(getEventCreatedOnFromHeader(req), start, success);
-    } catch (NotImplementedException e) {
-      return;
+      Command cmd =
+          switch (method) {
+            case POST -> getPostCommand(req);
+            case DELETE -> getDeleteCommand(req);
+          };
+      this.processor.handle(cmd);
+      rsp.setStatus(SC_NO_CONTENT);
+    } catch (MethodNotAllowedException e) {
+      sendError(rsp, SC_METHOD_NOT_ALLOWED, e.getMessage());
+    } catch (UnsupportedMediaTypeException e) {
+      sendError(rsp, SC_UNSUPPORTED_MEDIA_TYPE, e.getMessage());
+    } catch (RestApiException e) {
+      sendError(rsp, SC_BAD_REQUEST, e.getMessage());
+    } catch (Exception e) {
+      log.atSevere().withCause(e).log("Failed to process forwarded event: %s", e.getMessage());
+      sendError(rsp, SC_CONFLICT, e.getMessage());
     }
   }
 
-  private Instant getEventCreatedOnFromHeader(HttpServletRequest req) {
+  protected Instant getEventCreatedOnFromHeader(HttpServletRequest req) {
     String header = req.getHeader(HttpSession.HEADER_EVENT_CREATED_ON);
     if (!Strings.isNullOrEmpty(header)) {
       try {
@@ -89,14 +99,6 @@ public abstract class AbstractRestApiServlet extends HttpServlet {
       }
     }
     return null;
-  }
-
-  protected boolean processPostRequest(HttpServletRequest req, HttpServletResponse rsp) {
-    throw new NotImplementedException("POST requests not implemented");
-  }
-
-  protected boolean processDeleteRequest(HttpServletRequest req, HttpServletResponse rsp) {
-    throw new NotImplementedException("DELETE requests not implemented");
   }
 
   protected void sendError(HttpServletResponse rsp, int statusCode, String message) {
@@ -128,5 +130,10 @@ public abstract class AbstractRestApiServlet extends HttpServlet {
     metrics.recordResult(success);
     metrics.recordProcessingTime(now.toEpochMilli() - startTime.toEpochMilli());
     metrics.recordTotalTime(totalDuration);
+  }
+
+  protected static String extractRawId(HttpServletRequest req) {
+    String path = req.getRequestURI();
+    return path.substring(path.lastIndexOf('/') + 1);
   }
 }

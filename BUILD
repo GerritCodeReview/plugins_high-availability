@@ -37,12 +37,15 @@ java_library(
 gerrit_plugin_tests(
     name = "high-availability_tests",
     srcs = glob(["src/test/java/**/*.java"]),
-    suite_srcs = glob(
-        ["src/test/java/**/*.java"],
-        exclude = ["src/test/java/**/HighAvailabilityTestBase.java"],
-    ),
     javacopts = ["-Xep:DoNotMock:OFF"],
     resources = glob(["src/test/resources/**/*"]),
+    suite_srcs = glob(
+        ["src/test/java/**/*.java"],
+        exclude = [
+            "src/test/java/**/HighAvailabilityTestBase.java",
+            "src/test/java/**/AbstractProcessorRestApiServletTest.java",
+        ],
+    ),
     tags = [
         "high-availability",
         "local",

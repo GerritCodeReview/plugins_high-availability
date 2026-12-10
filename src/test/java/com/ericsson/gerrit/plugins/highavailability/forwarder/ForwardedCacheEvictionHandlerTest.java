@@ -24,6 +24,7 @@ import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
 import com.google.common.cache.Cache;
 import com.google.gerrit.entities.Account;
 import com.google.gerrit.extensions.registration.DynamicMap;
+import com.google.gerrit.extensions.restapi.BadRequestException;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -48,8 +49,8 @@ public class ForwardedCacheEvictionHandlerTest {
     CacheEntry entry = new CacheEntry("somePlugin", "unexistingCache", null);
     String expectedMessage =
         String.format("cache %s.%s not found", entry.pluginName(), entry.cacheName());
-    CacheNotFoundException thrown =
-        assertThrows(CacheNotFoundException.class, () -> handler.evict(entry));
+    BadRequestException thrown =
+        assertThrows(BadRequestException.class, () -> handler.evict(entry));
     assertThat(thrown).hasMessageThat().contains(expectedMessage);
   }
 
