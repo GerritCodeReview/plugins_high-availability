@@ -24,7 +24,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheEntry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheNotFoundException;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedEventHandler;
@@ -34,7 +33,7 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexChan
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexGroupHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexProjectHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedProjectListUpdateHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsImpl;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.AddToProjectList;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessorImpl;
@@ -47,10 +46,12 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.IndexGrou
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.IndexProject;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.PostEvent;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.RemoveFromProjectList;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.CacheKeyJsonParser;
 import com.google.gerrit.entities.Account;
 import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
+import com.google.gerrit.extensions.restapi.BadRequestException;
 import com.google.gerrit.server.events.Event;
 import com.google.gerrit.server.events.EventGsonProvider;
 import com.google.gerrit.server.events.EventTypes;
@@ -83,8 +84,9 @@ public class MessageProcessorTest {
   private ForwardedEventHandler eventHandler;
   private ForwardedProjectListUpdateHandler projectListUpdateHandler;
 
-  @Mock ProcessorMetrics processorMetrics;
+  @Mock ProcessorMetricsImpl processorMetrics;
   @Mock ProcessorMetricsRegistry metricsRegistry;
+  @Mock CacheKeyJsonParser cacheKeyJsonParser;
 
   private List<Object> allHandlers = new ArrayList<>();
 
@@ -127,7 +129,8 @@ public class MessageProcessorTest {
                 cacheEvictionHandler,
                 eventHandler,
                 projectListUpdateHandler,
-                metricsRegistry));
+                metricsRegistry,
+                cacheKeyJsonParser));
   }
 
   private <T> T createHandlerMock(Class<T> handlerClass) {
@@ -185,14 +188,15 @@ public class MessageProcessorTest {
   }
 
   @Test
-  public void evictCache() throws CacheNotFoundException {
+  public void evictCache() throws BadRequestException {
     String CACHE = "foo";
-    String KEY_JSON = gson.toJson(100);
+    int KEY = 100;
+    String KEY_JSON = gson.toJson(KEY);
 
+    when(cacheKeyJsonParser.fromJson(CACHE, KEY_JSON)).thenReturn(KEY);
     EvictCache cmd = new EvictCache(CACHE, KEY_JSON, Instant.now());
     assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
-    CacheEntry e = CacheEntry.from(CACHE, KEY_JSON);
-    verify(cacheEvictionHandler, times(1)).evict(e);
+    verify(cacheEvictionHandler, times(1)).evict(CacheEntry.from(CACHE, KEY));
     verifyOtherHandlersNotUsed(cacheEvictionHandler);
   }
 

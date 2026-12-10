@@ -18,6 +18,7 @@ import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
 import com.google.common.cache.Cache;
 import com.google.common.flogger.FluentLogger;
 import com.google.gerrit.extensions.registration.DynamicMap;
+import com.google.gerrit.extensions.restapi.BadRequestException;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 
@@ -42,12 +43,13 @@ public class ForwardedCacheEvictionHandler {
    * node.
    *
    * @param entry the cache entry to evict
-   * @throws CacheNotFoundException if cache does not exist
+   * @throws BadRequestException if cache does not exist
    */
-  public void evict(CacheEntry entry) throws CacheNotFoundException {
+  public void evict(CacheEntry entry) throws BadRequestException {
     Cache<?, ?> cache = cacheMap.get(entry.pluginName(), entry.cacheName());
     if (cache == null) {
-      throw new CacheNotFoundException(entry.pluginName(), entry.cacheName());
+      throw new BadRequestException(
+          String.format("cache %s.%s not found", entry.pluginName(), entry.cacheName()));
     }
     try {
       Context.setForwardedEvent(true);
