@@ -14,7 +14,7 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder;
 
-public class CacheNotFoundException extends Exception {
+public class CacheNotFoundException extends BadCommandException {
   private static final long serialVersionUID = 1L;
 
   public CacheNotFoundException(String pluginName, String cacheName) {

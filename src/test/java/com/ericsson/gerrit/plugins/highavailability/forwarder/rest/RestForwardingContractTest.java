@@ -38,8 +38,8 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedProjectLi
 import com.ericsson.gerrit.plugins.highavailability.forwarder.Forwarder;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandsGson;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.HttpResponseHandler.HttpResult;
@@ -103,7 +103,9 @@ public class RestForwardingContractTest extends ForwardingContractTestBase {
 
   @After
   public void tearDown() {
-    servletFilter.destroy();
+    if (servletFilter != null) {
+      servletFilter.destroy();
+    }
   }
 
   @Override
@@ -183,8 +185,6 @@ public class RestForwardingContractTest extends ForwardingContractTestBase {
     when(cfg.event().synchronize()).thenReturn(true);
     when(cfg.cache().synchronize()).thenReturn(true);
 
-    ProcessorMetricsRegistry metricsRegistry = mock(ProcessorMetricsRegistry.class);
-    when(metricsRegistry.get(any())).thenReturn(mock(ProcessorMetrics.class));
     DynamicMap<CacheDef<?, ?>> cacheDefs = cacheDefinitions();
 
     Guice.createInjector(
@@ -192,15 +192,16 @@ public class RestForwardingContractTest extends ForwardingContractTestBase {
         new AbstractModule() {
           @Override
           protected void configure() {
-            bind(ForwardedIndexAccountHandler.class).toInstance(indexAccountHandler);
-            bind(ForwardedIndexChangeHandler.class).toInstance(indexChangeHandler);
-            bind(ForwardedIndexBatchChangeHandler.class).toInstance(indexBatchChangeHandler);
-            bind(ForwardedIndexGroupHandler.class).toInstance(indexGroupHandler);
-            bind(ForwardedIndexProjectHandler.class).toInstance(indexProjectHandler);
-            bind(ForwardedCacheEvictionHandler.class).toInstance(cacheEvictionHandler);
-            bind(ForwardedEventHandler.class).toInstance(eventHandler);
-            bind(ForwardedProjectListUpdateHandler.class).toInstance(projectListUpdateHandler);
-            bind(ProcessorMetricsRegistry.class).toInstance(metricsRegistry);
+            bind(ForwardedIndexAccountHandler.class).toInstance(indexAccountHandlerMock);
+            bind(ForwardedIndexChangeHandler.class).toInstance(indexChangeHandlerMock);
+            bind(ForwardedIndexBatchChangeHandler.class).toInstance(indexBatchChangeHandlerMock);
+            bind(ForwardedIndexGroupHandler.class).toInstance(indexGroupHandlerMock);
+            bind(ForwardedIndexProjectHandler.class).toInstance(indexProjectHandlerMock);
+            bind(ForwardedCacheEvictionHandler.class).toInstance(cacheEvictionHandlerMock);
+            bind(ForwardedEventHandler.class).toInstance(eventHandlerMock);
+            bind(ForwardedProjectListUpdateHandler.class).toInstance(projectListUpdateHandlerMock);
+            bind(CommandProcessor.class).toInstance(processor);
+            bind(ProcessorMetricsRegistry.class).toInstance(metricsRegistryMock);
             bind(Gson.class).annotatedWith(CommandsGson.class).toInstance(restGson);
             bind(new TypeLiteral<DynamicMap<CacheDef<?, ?>>>() {}).toInstance(cacheDefs);
           }

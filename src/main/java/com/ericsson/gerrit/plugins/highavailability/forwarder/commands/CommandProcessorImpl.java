@@ -79,7 +79,7 @@ public class CommandProcessorImpl implements CommandProcessor {
   }
 
   @Override
-  public CompletableFuture<Boolean> handle(Command cmd) {
+  public CompletableFuture<Boolean> handle(Command cmd) throws Exception {
     ProcessorMetrics metrics = metricRegistry.get(cmd.type);
     Instant startTime = Instant.now();
 
@@ -131,7 +131,8 @@ public class CommandProcessorImpl implements CommandProcessor {
           };
     } catch (Exception e) {
       log.atSevere().withCause(e).log("Error processing command %s", cmd);
-      result = CompletableFuture.completedFuture(false);
+      metrics.record(cmd.eventCreatedOn, startTime, false);
+      throw e;
     }
 
     return result.whenComplete(

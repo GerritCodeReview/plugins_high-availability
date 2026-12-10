@@ -20,9 +20,8 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedProjectListUpdateHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.AbstractProcessorTest;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.AbstractRestApiServlet.Method;
 import com.google.gerrit.extensions.restapi.Url;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -33,38 +32,37 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
 @RunWith(MockitoJUnitRunner.class)
-public class ProjectListRestApiServletTest {
+public class ProjectListRestApiServletTest extends AbstractProcessorTest {
   private static final String PROJECT_NAME = "org-a/some-project";
 
-  @Mock private ForwardedProjectListUpdateHandler handlerMock;
   @Mock private HttpServletRequest requestMock;
   @Mock private HttpServletResponse responseMock;
-  @Mock private ProcessorMetricsRegistry metricsRegistryMock;
-  @Mock private ProcessorMetrics metrics;
 
   private ProjectListApiServlet servlet;
 
   @Before
-  public void setUpMocks() {
+  public void setUp() {
     when(metricsRegistryMock.get(any())).thenReturn(metrics);
-    servlet = new ProjectListApiServlet(handlerMock, metricsRegistryMock);
+    servlet = new ProjectListApiServlet(processor, metricsRegistryMock);
     when(requestMock.getRequestURI())
         .thenReturn(
             "http://hostname/plugins/high-availability/cache/project_list/"
                 + Url.encode(PROJECT_NAME));
+    when(requestMock.getMethod()).thenReturn(Method.POST.name());
   }
 
   @Test
   public void addProject() throws Exception {
-    servlet.doPost(requestMock, responseMock);
-    verify(handlerMock, times(1)).update(PROJECT_NAME, false);
+    servlet.service(requestMock, responseMock);
+    verify(projectListUpdateHandlerMock, times(1)).update(PROJECT_NAME, false);
     verify(responseMock).setStatus(SC_NO_CONTENT);
   }
 
   @Test
   public void deleteProject() throws Exception {
-    servlet.doDelete(requestMock, responseMock);
-    verify(handlerMock, times(1)).update(PROJECT_NAME, true);
+    when(requestMock.getMethod()).thenReturn(Method.DELETE.name());
+    servlet.service(requestMock, responseMock);
+    verify(projectListUpdateHandlerMock, times(1)).update(PROJECT_NAME, true);
     verify(responseMock).setStatus(SC_NO_CONTENT);
   }
 }

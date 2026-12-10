@@ -18,15 +18,16 @@ import static javax.servlet.http.HttpServletResponse.SC_CONFLICT;
 import static javax.servlet.http.HttpServletResponse.SC_METHOD_NOT_ALLOWED;
 import static javax.servlet.http.HttpServletResponse.SC_NO_CONTENT;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.endsWith;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexAccountHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.AbstractProcessorTest;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.AbstractRestApiServlet.Method;
 import com.google.gerrit.entities.Account;
 import java.io.IOException;
 import javax.servlet.http.HttpServletRequest;
@@ -38,53 +39,44 @@ import org.mockito.Mock;
 import org.mockito.junit.MockitoJUnitRunner;
 
 @RunWith(MockitoJUnitRunner.class)
-public class IndexAccountRestApiServletTest {
+public class IndexAccountRestApiServletTest extends AbstractProcessorTest {
   private static final int ACCOUNT_NUMBER = 1;
   private static final String IO_ERROR = "io-error";
 
-  @Mock private ForwardedIndexAccountHandler handlerMock;
   @Mock private HttpServletRequest requestMock;
   @Mock private HttpServletResponse responseMock;
-  @Mock private ProcessorMetricsRegistry metricsRegistryMock;
-  @Mock private ProcessorMetrics metrics;
 
   private Account.Id id;
   private IndexAccountRestApiServlet servlet;
 
   @Before
-  public void setUpMocks() {
+  public void setUp() {
     when(metricsRegistryMock.get(any())).thenReturn(metrics);
-    servlet = new IndexAccountRestApiServlet(handlerMock, metricsRegistryMock);
+    servlet = new IndexAccountRestApiServlet(processor, metricsRegistryMock);
     id = Account.id(ACCOUNT_NUMBER);
     when(requestMock.getRequestURI())
         .thenReturn("http://gerrit.com/index/account/" + ACCOUNT_NUMBER);
+    when(requestMock.getMethod()).thenReturn(Method.POST.name());
   }
 
   @Test
   public void accountIsIndexed() throws Exception {
-    servlet.doPost(requestMock, responseMock);
-    verify(handlerMock, times(1)).index(eq(id));
+    servlet.service(requestMock, responseMock);
+    verify(indexAccountHandlerMock, times(1)).index(eq(id));
     verify(responseMock).setStatus(SC_NO_CONTENT);
   }
 
   @Test
   public void cannotDeleteAccount() throws Exception {
-    servlet.doDelete(requestMock, responseMock);
-    verify(responseMock).sendError(SC_METHOD_NOT_ALLOWED, "cannot delete account from index");
+    when(requestMock.getMethod()).thenReturn(Method.DELETE.name());
+    servlet.service(requestMock, responseMock);
+    verify(responseMock).sendError(eq(SC_METHOD_NOT_ALLOWED), startsWith("DELETE not allowed"));
   }
 
   @Test
   public void indexerThrowsIOExceptionTryingToIndexAccount() throws Exception {
-    doThrow(new IOException(IO_ERROR)).when(handlerMock).index(eq(id));
-    servlet.doPost(requestMock, responseMock);
-    verify(responseMock).sendError(SC_CONFLICT, IO_ERROR);
-  }
-
-  @Test
-  public void sendErrorThrowsIOException() throws Exception {
-    doThrow(new IOException(IO_ERROR)).when(handlerMock).index(eq(id));
-    doThrow(new IOException("someError")).when(responseMock).sendError(SC_CONFLICT, IO_ERROR);
-    servlet.doPost(requestMock, responseMock);
-    verify(responseMock).sendError(SC_CONFLICT, IO_ERROR);
+    doThrow(new IOException(IO_ERROR)).when(indexAccountHandlerMock).index(eq(id));
+    servlet.service(requestMock, responseMock);
+    verify(responseMock).sendError(eq(SC_CONFLICT), endsWith(IO_ERROR));
   }
 }

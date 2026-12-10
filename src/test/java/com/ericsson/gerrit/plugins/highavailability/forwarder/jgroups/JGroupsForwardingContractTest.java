@@ -14,7 +14,6 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder.jgroups;
 
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.CacheTestFixtures.cacheDefinitions;
 import static com.google.common.truth.Truth.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
@@ -22,16 +21,11 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.Configuration;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheKeyJsonParser;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.Forwarder;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessorImpl;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.testing.ForwardingContractTestBase;
-import com.google.gerrit.server.events.EventGsonProvider;
 import com.google.gerrit.server.git.WorkQueue;
 import com.google.gson.Gson;
 import java.time.Duration;
@@ -63,9 +57,8 @@ public class JGroupsForwardingContractTest extends ForwardingContractTestBase {
 
   @Before
   public void setUp() throws Exception {
-    Gson gson = new ForwarderCommandsModule().buildCommandsGson(new EventGsonProvider().get());
     forwarder = createForwarder(gson);
-    receiver = createReceiver(gson);
+    receiver = new JGroupsMessageProcessor(gson, processor);
   }
 
   @Override
@@ -107,24 +100,5 @@ public class JGroupsForwardingContractTest extends ForwardingContractTestBase {
 
     return new JGroupsForwarder(
         dispatcher, cfg, gson, new FailsafeExecutorProvider(cfg, workQueue).get(), metricsRegistry);
-  }
-
-  private JGroupsMessageProcessor createReceiver(Gson gson) {
-    ProcessorMetricsRegistry metricsRegistry = mock(ProcessorMetricsRegistry.class);
-    when(metricsRegistry.get(any())).thenReturn(mock(ProcessorMetrics.class));
-
-    return new JGroupsMessageProcessor(
-        gson,
-        new CommandProcessorImpl(
-            indexChangeHandler,
-            indexBatchChangeHandler,
-            indexAccountHandler,
-            indexGroupHandler,
-            indexProjectHandler,
-            cacheEvictionHandler,
-            new CacheKeyJsonParser(cacheDefinitions(), gson),
-            eventHandler,
-            projectListUpdateHandler,
-            metricsRegistry));
   }
 }

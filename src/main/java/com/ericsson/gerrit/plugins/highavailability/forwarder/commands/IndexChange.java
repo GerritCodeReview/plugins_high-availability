@@ -37,8 +37,8 @@ public abstract sealed class IndexChange extends Command
     this.metaSha = indexEvent.metaSha();
   }
 
-  protected IndexChange(EventType type, String projectName, int id) {
-    super(type, Instant.now());
+  protected IndexChange(EventType type, String projectName, int id, Instant createdOn) {
+    super(type, createdOn);
     this.projectName = projectName;
     this.id = id;
     this.batchMode = false;
@@ -87,7 +87,11 @@ public abstract sealed class IndexChange extends Command
     static final EventType TYPE = EventType.INDEX_CHANGE_DELETION;
 
     public Delete(String projectName, int id) {
-      super(TYPE, projectName, id);
+      this(projectName, id, Instant.now());
+    }
+
+    public Delete(String projectName, int id, Instant createdOn) {
+      super(TYPE, projectName, id, createdOn);
     }
   }
 }

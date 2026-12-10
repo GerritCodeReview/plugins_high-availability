@@ -14,7 +14,6 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.CacheTestFixtures.cacheDefinitions;
 import static com.google.common.truth.Truth.assertThat;
 import static javax.servlet.http.HttpServletResponse.SC_NO_CONTENT;
 import static org.mockito.ArgumentMatchers.any;
@@ -30,22 +29,11 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.Configuration;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.AbstractProcessorTest;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheEntry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheKeyJsonParser;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedEventHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexAccountHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexBatchChangeHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexChangeHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexGroupHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexProjectHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedProjectListUpdateHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.HttpResponseHandler.HttpResult;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.testing.CacheKeyCase;
 import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo;
@@ -55,9 +43,7 @@ import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
 import com.google.gerrit.server.events.Event;
-import com.google.gerrit.server.events.EventGsonProvider;
 import com.google.gerrit.server.events.ProjectCreatedEvent;
-import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 import com.google.inject.Provider;
@@ -70,6 +56,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
@@ -81,7 +68,9 @@ import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.util.EntityUtils;
 import org.junit.Before;
 import org.junit.Test;
+import org.junit.runner.RunWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.junit.MockitoJUnitRunner;
 
 /**
  * Pins the methods, URLs, headers and bodies of the REST requests between the nodes. Nodes of a
@@ -93,7 +82,8 @@ import org.mockito.ArgumentCaptor;
  * arguments and timestamp-header parsing. Both use the Gson of production. The request fixtures
  * must not change without a plan for the upgrade of a cluster.
  */
-public class RestPayloadCompatibilityTest {
+@RunWith(MockitoJUnitRunner.class)
+public class RestPayloadCompatibilityTest extends AbstractProcessorTest {
   private static final String PROJECT = "test/project";
   private static final int CHANGE_ID = 1;
   private static final int ACCOUNT_ID = 2;
@@ -138,10 +128,6 @@ public class RestPayloadCompatibilityTest {
       }
       """;
 
-  private final Gson gson =
-      ForwarderCommandsModule.buildCommandsGson(new EventGsonProvider().get());
-  private final ProcessorMetricsRegistry processorMetrics = mock(ProcessorMetricsRegistry.class);
-  private final ProcessorMetrics requestMetrics = mock(ProcessorMetrics.class);
   private final List<HttpUriRequest> sentRequests = new ArrayList<>();
   private RestForwarder forwarder;
   private Instant testStartedAt;
@@ -176,7 +162,6 @@ public class RestPayloadCompatibilityTest {
             new FailsafeExecutorProvider(cfg).get(),
             forwarderMetrics);
 
-    when(processorMetrics.get(any())).thenReturn(requestMetrics);
     testStartedAt = Instant.now().truncatedTo(ChronoUnit.MILLIS);
   }
 
@@ -273,120 +258,118 @@ public class RestPayloadCompatibilityTest {
 
   @Test
   public void receiveIndexAccountRequest() throws Exception {
-    ForwardedIndexAccountHandler handler = mock(ForwardedIndexAccountHandler.class);
-    HttpServlet servlet = new IndexAccountRestApiServlet(handler, processorMetrics);
+    HttpServlet servlet = new IndexAccountRestApiServlet(processor, metricsRegistryMock);
 
-    request(servlet, POST_METHOD, INDEX_ACCOUNT_PATH, null, null);
+    post(servlet, INDEX_ACCOUNT_PATH, null);
 
-    verify(handler).index(Account.id(ACCOUNT_ID));
+    verify(indexAccountHandlerMock).index(Account.id(ACCOUNT_ID));
   }
 
   @Test
   public void receiveIndexGroupRequest() throws Exception {
-    ForwardedIndexGroupHandler handler = mock(ForwardedIndexGroupHandler.class);
-    HttpServlet servlet = new IndexGroupRestApiServlet(handler, processorMetrics);
+    HttpServlet servlet = new IndexGroupRestApiServlet(processor, metricsRegistryMock);
 
-    request(servlet, POST_METHOD, INDEX_GROUP_PATH, null, null);
+    post(servlet, INDEX_GROUP_PATH, null);
 
-    verify(handler).index(AccountGroup.uuid(GROUP_UUID));
+    verify(indexGroupHandlerMock).index(AccountGroup.uuid(GROUP_UUID));
   }
 
   @Test
   public void receiveIndexProjectRequest() throws Exception {
-    ForwardedIndexProjectHandler handler = mock(ForwardedIndexProjectHandler.class);
-    HttpServlet servlet = new IndexProjectRestApiServlet(handler, processorMetrics);
+    HttpServlet servlet = new IndexProjectRestApiServlet(processor, metricsRegistryMock);
 
-    request(servlet, POST_METHOD, INDEX_PROJECT_PATH, null, null);
+    post(servlet, INDEX_PROJECT_PATH, null);
 
-    verify(handler).index(Project.nameKey(PROJECT));
+    verify(indexProjectHandlerMock).index(Project.nameKey(PROJECT));
   }
 
   @Test
   public void receiveDeleteChangeRequest() throws Exception {
-    ForwardedIndexChangeHandler handler = mock(ForwardedIndexChangeHandler.class);
     HttpServlet servlet =
-        new IndexChangeRestApiServlet(handler, new ChangeIndexEventParser(gson), processorMetrics);
+        new IndexChangeRestApiServlet(
+            processor, new ChangeIndexEventParser(gson), metricsRegistryMock);
 
-    request(servlet, DELETE_METHOD, INDEX_CHANGE_PATH, null, null);
+    delete(servlet, INDEX_CHANGE_PATH, null);
 
-    verify(handler).delete(Project.nameKey(PROJECT), Change.id(CHANGE_ID));
+    verify(indexChangeHandlerMock).delete(Project.nameKey(PROJECT), Change.id(CHANGE_ID));
   }
 
   @Test
   public void receiveDeleteAllChangesRequest() throws Exception {
-    ForwardedIndexChangeHandler handler = mock(ForwardedIndexChangeHandler.class);
     HttpServlet servlet =
-        new IndexChangeRestApiServlet(handler, new ChangeIndexEventParser(gson), processorMetrics);
+        new IndexChangeRestApiServlet(
+            processor, new ChangeIndexEventParser(gson), metricsRegistryMock);
 
-    request(servlet, DELETE_METHOD, DELETE_ALL_CHANGES_PATH, null, null);
+    delete(servlet, DELETE_ALL_CHANGES_PATH, null);
 
-    verify(handler).deleteAllForProject(Project.nameKey(PROJECT));
+    verify(indexChangeHandlerMock).deleteAllForProject(Project.nameKey(PROJECT));
   }
 
   @Test
   public void receiveAddToProjectListRequest() throws Exception {
-    ForwardedProjectListUpdateHandler handler = mock(ForwardedProjectListUpdateHandler.class);
-    HttpServlet servlet = new ProjectListApiServlet(handler, processorMetrics);
+    HttpServlet servlet = new ProjectListApiServlet(processor, metricsRegistryMock);
 
-    request(servlet, POST_METHOD, PROJECT_LIST_PATH, null, null);
+    post(servlet, PROJECT_LIST_PATH, null);
 
-    verify(handler).update(PROJECT, false);
+    verify(projectListUpdateHandlerMock).update(PROJECT, false);
   }
 
   @Test
   public void receiveRemoveFromProjectListRequest() throws Exception {
-    ForwardedProjectListUpdateHandler handler = mock(ForwardedProjectListUpdateHandler.class);
-    HttpServlet servlet = new ProjectListApiServlet(handler, processorMetrics);
+    HttpServlet servlet = new ProjectListApiServlet(processor, metricsRegistryMock);
 
-    request(servlet, DELETE_METHOD, PROJECT_LIST_PATH, null, null);
+    delete(servlet, PROJECT_LIST_PATH, null);
 
-    verify(handler).update(PROJECT, true);
+    verify(projectListUpdateHandlerMock).update(PROJECT, true);
   }
 
   @Test
   public void receiveIndexChangeRequest() throws Exception {
-    ForwardedIndexChangeHandler handler = mock(ForwardedIndexChangeHandler.class);
+    when(indexChangeHandlerMock.index(
+            Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent()))
+        .thenReturn(CompletableFuture.completedFuture(true));
     HttpServlet servlet =
-        new IndexChangeRestApiServlet(handler, new ChangeIndexEventParser(gson), processorMetrics);
+        new IndexChangeRestApiServlet(
+            processor, new ChangeIndexEventParser(gson), metricsRegistryMock);
 
     post(
         servlet,
         INDEX_CHANGE_PATH,
-        null,
         CHANGE_INDEX_EVENT_JSON.formatted(testStartedAt.toEpochMilli(), TARGET_SHA, META_SHA));
 
-    verify(handler).index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent());
+    verify(indexChangeHandlerMock)
+        .index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent());
   }
 
   @Test
   public void receiveBatchIndexChangeRequest() throws Exception {
-    ForwardedIndexBatchChangeHandler handler = mock(ForwardedIndexBatchChangeHandler.class);
+    when(indexBatchChangeHandlerMock.index(
+            Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent()))
+        .thenReturn(CompletableFuture.completedFuture(true));
     HttpServlet servlet =
         new IndexBatchChangeRestApiServlet(
-            handler, new ChangeIndexEventParser(gson), processorMetrics);
+            processor, new ChangeIndexEventParser(gson), metricsRegistryMock);
 
     post(
         servlet,
         INDEX_BATCH_CHANGE_PATH,
-        null,
         CHANGE_INDEX_EVENT_JSON.formatted(testStartedAt.toEpochMilli(), TARGET_SHA, META_SHA));
 
-    verify(handler).index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent());
+    verify(indexBatchChangeHandlerMock)
+        .index(Project.nameKey(PROJECT), Change.id(CHANGE_ID), changeIndexEvent());
   }
 
   @Test
   public void receiveEventRequest() throws Exception {
-    ForwardedEventHandler handler = mock(ForwardedEventHandler.class);
-    HttpServlet servlet = new EventRestApiServlet(handler, gson, processorMetrics);
+    HttpServlet servlet = new EventRestApiServlet(gson, processor, metricsRegistryMock);
 
     post(
         servlet,
         PROJECT_CREATED_EVENT_PATH,
-        null,
         PROJECT_CREATED_EVENT_JSON.formatted(testStartedAt.getEpochSecond()));
 
     ArgumentCaptor<Event> dispatched = ArgumentCaptor.forClass(Event.class);
-    verify(handler).dispatch(dispatched.capture());
+    verify(eventHandlerMock).dispatch(dispatched.capture());
     assertThat(dispatched.getValue()).isInstanceOf(ProjectCreatedEvent.class);
     ProjectCreatedEvent received = (ProjectCreatedEvent) dispatched.getValue();
     assertThat(received.projectName).isEqualTo(PROJECT);
@@ -400,39 +383,33 @@ public class RestPayloadCompatibilityTest {
    */
   @Test
   public void receiveCacheKeyRequests() throws Exception {
-    ForwardedCacheEvictionHandler handler = mock(ForwardedCacheEvictionHandler.class);
-    HttpServlet servlet =
-        new CacheRestApiServlet(
-            handler, new CacheKeyJsonParser(cacheDefinitions(), gson), processorMetrics);
+    HttpServlet servlet = new CacheRestApiServlet(processor, metricsRegistryMock);
     List<CacheKeyCase> cases = CacheKeyCase.all();
 
     for (CacheKeyCase cacheCase : cases) {
-      post(
-          servlet,
-          CACHE_PATH.formatted(cacheCase.forwardedName()),
-          CACHE_PATH_INFO.formatted(cacheCase.forwardedName()),
-          cacheCase.keyJson());
+      post(servlet, CACHE_PATH.formatted(cacheCase.forwardedName()), cacheCase.keyJson());
     }
 
     ArgumentCaptor<CacheEntry> evicted = ArgumentCaptor.forClass(CacheEntry.class);
-    verify(handler, times(cases.size())).evict(evicted.capture());
+    verify(cacheEvictionHandlerMock, times(cases.size())).evict(evicted.capture());
     assertThat(evicted.getAllValues())
         .containsExactlyElementsIn(cases.stream().map(CacheKeyCase::expectedEntry).toList())
         .inOrder();
   }
 
-  private void post(HttpServlet servlet, String requestUri, String pathInfo, String body)
-      throws Exception {
-    request(servlet, POST_METHOD, requestUri, pathInfo, body);
+  private void delete(HttpServlet servlet, String requestUri, String body) throws Exception {
+    request(servlet, DELETE_METHOD, requestUri, body);
   }
 
-  private void request(
-      HttpServlet servlet, String method, String requestUri, String pathInfo, String body)
+  private void post(HttpServlet servlet, String requestUri, String body) throws Exception {
+    request(servlet, POST_METHOD, requestUri, body);
+  }
+
+  private void request(HttpServlet servlet, String method, String requestUri, String body)
       throws Exception {
     HttpServletRequest request = mock(HttpServletRequest.class);
     when(request.getMethod()).thenReturn(method);
     when(request.getRequestURI()).thenReturn(requestUri);
-    when(request.getPathInfo()).thenReturn(pathInfo);
     when(request.getHeader(EVENT_CREATED_ON_HEADER))
         .thenReturn(Long.toString(testStartedAt.toEpochMilli()));
     if (body != null) {
@@ -441,13 +418,13 @@ public class RestPayloadCompatibilityTest {
     }
     HttpServletResponse response = mock(HttpServletResponse.class);
 
-    clearInvocations(requestMetrics);
+    clearInvocations(metrics);
     servlet.service(request, response);
 
     verify(response, never()).sendError(anyInt());
     verify(response, never()).sendError(anyInt(), anyString());
     verify(response).setStatus(SC_NO_CONTENT);
-    verify(requestMetrics).record(eq(testStartedAt), any(Instant.class), eq(true));
+    verify(metrics).record(eq(testStartedAt), any(Instant.class), eq(true));
   }
 
   private void assertRequest(String method, String path, String expectedBody) throws IOException {
