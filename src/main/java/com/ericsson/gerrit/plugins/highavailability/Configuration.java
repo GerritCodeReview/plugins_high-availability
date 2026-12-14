@@ -26,6 +26,7 @@ import com.google.common.flogger.FluentLogger;
 import com.google.gerrit.common.Nullable;
 import com.google.gerrit.extensions.annotations.PluginName;
 import com.google.gerrit.server.config.ConfigUtil;
+import com.google.gerrit.server.config.GerritIsReplica;
 import com.google.gerrit.server.config.SitePaths;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
@@ -85,14 +86,15 @@ public record Configuration(
   }
 
   @Inject
-  Configuration(SitePaths sitePaths, @PluginName String pluginName) {
-    this(loadConfig(sitePaths, pluginName + ".config"), sitePaths, pluginName);
+  Configuration(
+      SitePaths sitePaths, @PluginName String pluginName, @GerritIsReplica boolean isReplica) {
+    this(loadConfig(sitePaths, pluginName + ".config"), sitePaths, pluginName, isReplica);
   }
 
   @VisibleForTesting
-  public Configuration(Config cfg, SitePaths site, String pluginName) {
+  public Configuration(Config cfg, SitePaths site, String pluginName, boolean isReplica) {
     this(
-        new Main(site, cfg),
+        new Main(site, cfg, isReplica),
         new IndexSync(cfg),
         new PeerInfo(cfg),
         new PeerInfoStatic(cfg),
@@ -109,7 +111,11 @@ public record Configuration(
   }
 
   public record Main(
-      Transport transport, Path sharedDirectory, boolean isForwarder, boolean isReceiver) {
+      Transport transport,
+      Path sharedDirectory,
+      boolean isForwarder,
+      boolean isReceiver,
+      boolean isReplica) {
     static final String MAIN_SECTION = "main";
     static final String SHARED_DIRECTORY_KEY = "sharedDirectory";
     static final String FORWARDER_KEY = "forwarder";
@@ -117,12 +123,13 @@ public record Configuration(
 
     static final String DEFAULT_SHARED_DIRECTORY = "shared";
 
-    Main(SitePaths site, Config cfg) {
+    Main(SitePaths site, Config cfg, boolean isReplica) {
       this(
           cfg.getEnum(MAIN_SECTION, null, "transport", Transport.HTTP),
           resolveSharedDirectory(site, cfg),
           cfg.getBoolean(MAIN_SECTION, null, FORWARDER_KEY, true),
-          cfg.getBoolean(MAIN_SECTION, null, RECEIVER_KEY, true));
+          cfg.getBoolean(MAIN_SECTION, null, RECEIVER_KEY, true),
+          isReplica);
     }
 
     private static Path resolveSharedDirectory(SitePaths site, Config cfg) {
@@ -166,6 +173,7 @@ public record Configuration(
     static final String URL_KEY = "url";
     static final String FORWARDER_KEY = "forwarder";
     static final String RECEIVER_KEY = "receiver";
+    static final String REPLICA_KEY = "replica";
 
     PeerInfoStatic(Config cfg) {
       Set<com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo> peerInfos = new HashSet<>();
@@ -176,15 +184,35 @@ public record Configuration(
             cfg.getBoolean(REST_API_PEER_INFO_SECTION, subsection, FORWARDER_KEY, true);
         boolean receiver =
             cfg.getBoolean(REST_API_PEER_INFO_SECTION, subsection, RECEIVER_KEY, true);
-        peerInfos.add(
-            new com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo(
-                url, receiver, forwarder));
+        boolean replica =
+            cfg.getBoolean(REST_API_PEER_INFO_SECTION, subsection, REPLICA_KEY, false);
+        if (replica) {
+          if (forwarder) {
+            log.atSevere().log(
+                "Peer %s configured to be replica, but also as a forwarder. Ignoring forwarder"
+                    + " configuration.",
+                url);
+          }
+          if (!receiver) {
+            log.atSevere().log(
+                "Peer %s configured to be replica, but not as a receiver. Enabling reveiver"
+                    + " anyway.",
+                url);
+          }
+          peerInfos.add(
+              new com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo(
+                  url, true, false, replica));
+        } else {
+          peerInfos.add(
+              new com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo(
+                  url, receiver, forwarder, replica));
+        }
       }
       // TODO: Remove after initial deprecation time
       for (String url : cfg.getStringList(PEER_INFO_SECTION, STATIC_SUBSECTION, URL_KEY)) {
         peerInfos.add(
             new com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo(
-                sanitizePeerUrl(url), true, true));
+                sanitizePeerUrl(url), true, true, false));
       }
       this(ImmutableSet.copyOf(peerInfos));
     }

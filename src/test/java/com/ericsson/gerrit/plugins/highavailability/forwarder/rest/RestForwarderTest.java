@@ -123,7 +123,7 @@ public class RestForwarderTest {
     when(configMock.http().retryInterval()).thenReturn(Duration.ofMillis(10));
     when(configMock.http().threadPoolSize()).thenReturn(2);
     peersMock = mock(Provider.class);
-    when(peersMock.get()).thenReturn(ImmutableSet.of(new PeerInfo(URL, true, true)));
+    when(peersMock.get()).thenReturn(ImmutableSet.of(new PeerInfo(URL, true, true, false)));
     when(metricsRegistry.get(any())).thenReturn(metrics);
     forwarder =
         new RestForwarder(
