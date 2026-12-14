@@ -28,14 +28,16 @@ public class RestForwarderServletModule extends ServletModule {
   protected void configureServlets() {
     bind(ChangeIndexEventParser.class);
     if (config.index().synchronize()) {
-      serveRegex("/index/account/\\d+$").with(IndexAccountRestApiServlet.class);
-      serveRegex("/index/change/batch/.*$").with(IndexBatchChangeRestApiServlet.class);
-      serveRegex("/index/change/.*$").with(IndexChangeRestApiServlet.class);
-      serveRegex("/index/group/\\w+$").with(IndexGroupRestApiServlet.class);
-      serveRegex("/index/project/.*$").with(IndexProjectRestApiServlet.class);
-      if (config.indexSync().enabled()) {
-        serve("/query/changes.updated.since/*").with(QueryChangesUpdatedSinceServlet.class);
+      if (!config.main().isReplica()) {
+        serveRegex("/index/account/\\d+$").with(IndexAccountRestApiServlet.class);
+        serveRegex("/index/change/batch/.*$").with(IndexBatchChangeRestApiServlet.class);
+        serveRegex("/index/change/.*$").with(IndexChangeRestApiServlet.class);
+        serveRegex("/index/project/.*$").with(IndexProjectRestApiServlet.class);
+        if (config.indexSync().enabled()) {
+          serve("/query/changes.updated.since/*").with(QueryChangesUpdatedSinceServlet.class);
+        }
       }
+      serveRegex("/index/group/\\w+$").with(IndexGroupRestApiServlet.class);
     }
     if (config.event().synchronize()) {
       serve("/event/*").with(EventRestApiServlet.class);

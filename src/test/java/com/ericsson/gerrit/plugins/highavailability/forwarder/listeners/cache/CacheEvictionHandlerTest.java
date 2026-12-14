@@ -47,7 +47,7 @@ public class CacheEvictionHandlerTest {
     defaultCacheMatcher =
         new CachePatternMatcher(
             new Configuration(
-                new Config(), new SitePaths(SITE_PATH), ValidationModule.PLUGIN_NAME));
+                new Config(), new SitePaths(SITE_PATH), ValidationModule.PLUGIN_NAME, false));
   }
 
   @Test

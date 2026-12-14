@@ -38,11 +38,15 @@ public class ProcessorModule extends FactoryModule {
     factory(ProcessorMetrics.Factory.class);
     bind(ProcessorMetricsRegistry.class).in(Scopes.SINGLETON);
 
-    DynamicItem.bind(binder(), CommandProcessor.class).to(CommandProcessorImpl.class);
+    if (config.main().isReplica()) {
+      DynamicItem.bind(binder(), CommandProcessor.class).to(ReplicaCommandProcessor.class);
+    } else {
+      DynamicItem.bind(binder(), CommandProcessor.class).to(CommandProcessorImpl.class);
+    }
 
     if (config.index().synchronize()) {
       install(new IndexForwardedEventHandlerModule());
-      if (config.indexSync().enabled()) {
+      if (config.indexSync().enabled() && !config.main().isReplica()) {
         install(new IndexSyncModule());
       }
     }

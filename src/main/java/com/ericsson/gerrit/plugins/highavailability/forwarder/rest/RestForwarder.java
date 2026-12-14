@@ -49,6 +49,12 @@ public class RestForwarder implements Forwarder {
   }
 
   public static final int ALL_CHANGES_FOR_PROJECT = 0;
+  private static final Set<EventType> REPLICA_EVENT_TYPES =
+      Set.of(
+          EventType.CACHE_EVICTION,
+          EventType.INDEX_GROUP_UPDATE,
+          EventType.PROJECT_LIST_ADDITION,
+          EventType.PROJECT_LIST_DELETION);
 
   private static final FluentLogger log = FluentLogger.forEnclosingClass();
 
@@ -246,6 +252,7 @@ public class RestForwarder implements Forwarder {
     log.atFine().log("Scheduling forwarding of: %s %s %s", action, id, payload);
     return peerInfoProvider.get().stream()
         .filter(peer -> peer.isReceiver())
+        .filter(peer -> !peer.isReplica() || REPLICA_EVENT_TYPES.contains(eventType))
         .map(
             peer ->
                 createRequest(method, eventType, peer, action, endpoint, id, payload, requestStart))
