@@ -56,6 +56,7 @@ public class JGroupsPeerInfoProvider
   private final String myUrl;
   private final boolean isForwarder;
   private final boolean isReceiver;
+  private final boolean isReplica;
 
   private JChannel channel;
   private Map<Address, PeerInfo> peers = new ConcurrentHashMap<>();
@@ -72,6 +73,7 @@ public class JGroupsPeerInfoProvider
     this.channel = channel;
     this.isForwarder = pluginConfiguration.main().isForwarder();
     this.isReceiver = pluginConfiguration.main().isReceiver();
+    this.isReplica = pluginConfiguration.main().isReplica();
   }
 
   @Override
@@ -103,7 +105,8 @@ public class JGroupsPeerInfoProvider
     }
     if (view.size() > 1) {
       try {
-        channel.send(new ObjectMessage(null, new PeerInfo(myUrl, isReceiver, isForwarder)));
+        channel.send(
+            new ObjectMessage(null, new PeerInfo(myUrl, isReceiver, isForwarder, isReplica)));
       } catch (Exception e) {
         // channel communication caused an error. Can't do much about it.
         log.atSevere().withCause(e).log(

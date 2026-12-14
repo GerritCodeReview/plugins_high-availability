@@ -16,5 +16,5 @@ package com.ericsson.gerrit.plugins.highavailability.peers;
 
 import java.io.Serializable;
 
-public record PeerInfo(String directUrl, boolean isReceiver, boolean isForwarder)
+public record PeerInfo(String directUrl, boolean isReceiver, boolean isForwarder, boolean isReplica)
     implements Serializable {}
