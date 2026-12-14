@@ -54,7 +54,7 @@ class Module extends LifecycleModule {
     install(new EnvModule());
     install(new FileBasedLockManager.Module());
 
-    if (config.main().isForwarder()) {
+    if (config.main().isForwarder() && !config.main().isReplica()) {
       install(new ForwarderModule(config));
     }
 
@@ -72,11 +72,11 @@ class Module extends LifecycleModule {
       }
       case PROVIDED -> {}
     }
-    if (config.index().synchronize()) {
+    if (config.index().synchronize() && !config.main().isReplica()) {
       install(new IndexModule());
     }
 
-    if (config.sharedRefDb().getSharedRefDb().isEnabled()) {
+    if (config.sharedRefDb().getSharedRefDb().isEnabled() && !config.main().isReplica()) {
       listener().to(PluginStartup.class);
       DynamicSet.bind(binder(), ProjectDeletedListener.class)
           .to(ProjectDeletedSharedDbCleanup.class);

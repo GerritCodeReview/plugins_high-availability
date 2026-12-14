@@ -111,7 +111,7 @@ public class ConfigurationTest {
   }
 
   private Configuration getConfiguration() {
-    return new Configuration(globalPluginConfig, sitePaths, ValidationModule.PLUGIN_NAME);
+    return new Configuration(globalPluginConfig, sitePaths, ValidationModule.PLUGIN_NAME, false);
   }
 
   @Test
@@ -136,7 +136,8 @@ public class ConfigurationTest {
     assertThat(getConfiguration().peerInfoStatic().peerInfos())
         .containsAtLeastElementsIn(
             ImmutableList.of(
-                new PeerInfo(URL, true, true), new PeerInfo("http://anotherUrl", true, true)));
+                new PeerInfo(URL, true, true, false),
+                new PeerInfo("http://anotherUrl", true, true, false)));
   }
 
   @Test

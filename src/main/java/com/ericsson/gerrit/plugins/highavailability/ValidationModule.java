@@ -43,7 +43,9 @@ public class ValidationModule extends FactoryModule {
 
   @Inject
   public ValidationModule(SitePaths sitePaths) {
-    this.configuration = new Configuration(sitePaths, PLUGIN_NAME);
+    // ValidationModule will never be installed on a read-only replica and thus `isReplica` can be
+    // considered to be false.
+    this.configuration = new Configuration(sitePaths, PLUGIN_NAME, false);
   }
 
   @Override
