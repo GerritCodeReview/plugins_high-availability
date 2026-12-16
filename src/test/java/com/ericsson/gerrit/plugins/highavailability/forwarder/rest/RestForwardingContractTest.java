@@ -26,24 +26,25 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.Configuration;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedEventHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexAccountHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexBatchChangeHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexChangeHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexGroupHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexProjectHandler;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedProjectListUpdateHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.Forwarder;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandProcessor;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandsGson;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.HttpResponseHandler.HttpResult;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.testing.ForwardingContractTestBase;
+import com.ericsson.gerrit.plugins.highavailability.payload.commands.CommandsGson;
+import com.ericsson.gerrit.plugins.highavailability.payload.commands.CommandsModule;
 import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo;
+import com.ericsson.gerrit.plugins.highavailability.processor.CommandProcessor;
+import com.ericsson.gerrit.plugins.highavailability.processor.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.processor.handlers.cache.ForwardedCacheEvictionHandler;
+import com.ericsson.gerrit.plugins.highavailability.processor.handlers.cache.ForwardedProjectListUpdateHandler;
+import com.ericsson.gerrit.plugins.highavailability.processor.handlers.event.ForwardedEventHandler;
+import com.ericsson.gerrit.plugins.highavailability.processor.handlers.index.ForwardedIndexAccountHandler;
+import com.ericsson.gerrit.plugins.highavailability.processor.handlers.index.ForwardedIndexBatchChangeHandler;
+import com.ericsson.gerrit.plugins.highavailability.processor.handlers.index.ForwardedIndexChangeHandler;
+import com.ericsson.gerrit.plugins.highavailability.processor.handlers.index.ForwardedIndexGroupHandler;
+import com.ericsson.gerrit.plugins.highavailability.processor.handlers.index.ForwardedIndexProjectHandler;
+import com.ericsson.gerrit.plugins.highavailability.processor.rest.RestForwarderServletModule;
+import com.ericsson.gerrit.plugins.highavailability.testing.ForwardingContractTestBase;
 import com.google.common.collect.ImmutableSet;
 import com.google.gerrit.extensions.registration.DynamicMap;
 import com.google.gerrit.server.cache.CacheDef;
@@ -95,7 +96,7 @@ public class RestForwardingContractTest extends ForwardingContractTestBase {
 
   @Before
   public void setUp() throws Exception {
-    Gson restGson = ForwarderCommandsModule.buildCommandsGson(new EventGsonProvider().get());
+    Gson restGson = CommandsModule.buildCommandsGson(new EventGsonProvider().get());
     forwarder = createForwarder(restGson);
     servletFilter = createServletFilter(restGson);
   }

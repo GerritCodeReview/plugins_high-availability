@@ -24,12 +24,13 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.Configuration;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.AbstractProcessorTest;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheEntry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.testing.CacheKeyCase;
+import com.ericsson.gerrit.plugins.highavailability.index.ChangeIndexEvent;
+import com.ericsson.gerrit.plugins.highavailability.payload.cache.CacheEntry;
+import com.ericsson.gerrit.plugins.highavailability.processor.jgroups.JGroupsMessageProcessor;
+import com.ericsson.gerrit.plugins.highavailability.testing.AbstractProcessorTest;
+import com.ericsson.gerrit.plugins.highavailability.testing.CacheKeyCase;
 import com.google.gerrit.entities.Account;
 import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Change;
