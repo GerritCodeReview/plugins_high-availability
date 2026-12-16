@@ -15,6 +15,7 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandsGson;
 import com.google.gerrit.extensions.restapi.BadRequestException;
 import com.google.gson.Gson;
 import com.google.inject.Inject;
@@ -26,7 +27,7 @@ class ChangeIndexEventParser {
   private final Gson gson;
 
   @Inject
-  ChangeIndexEventParser(@RestGson Gson gson) {
+  ChangeIndexEventParser(@CommandsGson Gson gson) {
     this.gson = gson;
   }
 

@@ -37,7 +37,7 @@ public class CommandDeserializerTest {
   @Before
   public void setUp() {
     Gson eventGson = new EventGsonProvider().get();
-    this.gson = new ForwarderCommandsModule().buildCommandsGson(eventGson);
+    this.gson = ForwarderCommandsModule.buildCommandsGson(eventGson);
     this.cacheKeyParser = new CacheKeyJsonParser(eventGson, DynamicMap.emptyMap());
   }
 

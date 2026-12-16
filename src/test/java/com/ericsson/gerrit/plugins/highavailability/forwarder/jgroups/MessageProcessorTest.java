@@ -92,7 +92,7 @@ public class MessageProcessorTest {
   public void setUp() throws Exception {
     when(metricsRegistry.get(any())).thenReturn(processorMetrics);
     Gson eventGson = new EventGsonProvider().get();
-    gson = new ForwarderCommandsModule().buildCommandsGson(eventGson);
+    gson = ForwarderCommandsModule.buildCommandsGson(eventGson);
 
     indexChangeHandler = createHandlerMock(ForwardedIndexChangeHandler.class);
     indexBatchChangeHandler = createHandlerMock(ForwardedIndexBatchChangeHandler.class);

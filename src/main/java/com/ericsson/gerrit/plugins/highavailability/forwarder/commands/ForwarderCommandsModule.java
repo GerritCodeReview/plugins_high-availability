@@ -29,7 +29,7 @@ public class ForwarderCommandsModule extends AbstractModule {
   @Singleton
   @CommandsGson
   @VisibleForTesting
-  public Gson buildCommandsGson(@EventGson Gson eventGson) {
+  public static Gson buildCommandsGson(@EventGson Gson eventGson) {
     return eventGson
         .newBuilder()
         .registerTypeAdapter(Command.class, new CommandDeserializer())

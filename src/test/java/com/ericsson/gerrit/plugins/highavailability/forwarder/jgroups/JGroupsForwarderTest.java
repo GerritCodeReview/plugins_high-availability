@@ -65,7 +65,7 @@ public class JGroupsForwarderTest {
   @Before
   public void setUp() throws Exception {
     Gson eventGson = new EventGsonProvider().get();
-    Gson gson = new ForwarderCommandsModule().buildCommandsGson(eventGson);
+    Gson gson = ForwarderCommandsModule.buildCommandsGson(eventGson);
     Configuration cfg = mock(Configuration.class, RETURNS_DEEP_STUBS);
     when(cfg.jgroups().maxTries()).thenReturn(MAX_TRIES);
     when(cfg.jgroups().retryInterval()).thenReturn(Duration.ofMillis(1));

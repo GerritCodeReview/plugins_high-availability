@@ -17,6 +17,7 @@ package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
 import static com.google.common.truth.Truth.assertThat;
 
 import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.Weigher;
 import com.google.gerrit.entities.Account;
@@ -36,7 +37,8 @@ import org.junit.Test;
 
 public class CacheKeyJsonParserTest {
   private static final Object EMPTY_JSON = "{}";
-  private final Gson gson = RestForwarderModule.buildRestGson(new EventGsonProvider().get());
+  private final Gson gson =
+      ForwarderCommandsModule.buildCommandsGson(new EventGsonProvider().get());
   private CacheKeyJsonParser objectUnderTest;
 
   private PrivateInternals_DynamicMapImpl<CacheDef<?, ?>> cacheDefMap;
