@@ -14,12 +14,16 @@
 
 package com.ericsson.gerrit.plugins.highavailability.peers.jgroups;
 
-import com.google.inject.AbstractModule;
+import com.google.gerrit.lifecycle.LifecycleModule;
+import com.google.inject.Scopes;
 import org.jgroups.JChannel;
+import org.jgroups.blocks.MessageDispatcher;
 
-public class JChannelProviderModule extends AbstractModule {
+public class JChannelProviderModule extends LifecycleModule {
   @Override
   protected void configure() {
+    bind(MessageDispatcher.class).toProvider(MessageDispatcherProvider.class).in(Scopes.SINGLETON);
+    listener().to(OnStartStop.class);
     bind(JChannel.class).toProvider(JChannelProvider.class);
   }
 }
