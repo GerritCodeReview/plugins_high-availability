@@ -21,6 +21,7 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.listeners.cache.Co
 import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.HttpResponseHandler.HttpResult;
 import com.ericsson.gerrit.plugins.highavailability.index.ChangeIndexEvent;
 import com.ericsson.gerrit.plugins.highavailability.payload.EventType;
+import com.ericsson.gerrit.plugins.highavailability.payload.commands.CommandsGson;
 import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo;
 import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Joiner;
@@ -65,7 +66,7 @@ public class RestForwarder implements Forwarder {
       @PluginName String pluginName,
       Configuration cfg,
       Provider<Set<PeerInfo>> peerInfoProvider,
-      @RestGson Gson gson,
+      @CommandsGson Gson gson,
       @RestForwarderExecutor FailsafeExecutor<Result> executor,
       ForwarderMetricsRegistry metricsRegistry) {
     this.httpSession = httpClient;
