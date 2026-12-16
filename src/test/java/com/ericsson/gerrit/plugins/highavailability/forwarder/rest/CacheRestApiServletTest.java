@@ -57,8 +57,7 @@ public class CacheRestApiServletTest {
     servlet =
         new CacheRestApiServlet(
             forwardedCacheEvictionHandlerMock,
-            g -> new CacheKeyJsonParser(DynamicMap.emptyMap(), g),
-            gson,
+            new CacheKeyJsonParser(DynamicMap.emptyMap(), gson),
             metricsRegistry);
   }
 

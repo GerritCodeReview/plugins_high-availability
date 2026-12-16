@@ -38,7 +38,7 @@ import org.junit.Test;
 public class CacheKeyJsonParserTest {
   private static final Object EMPTY_JSON = "{}";
   private final Gson gson =
-      new ForwarderCommandsModule().buildCommandsGson(new EventGsonProvider().get());
+      ForwarderCommandsModule.buildCommandsGson(new EventGsonProvider().get());
   private CacheKeyJsonParser objectUnderTest;
 
   private PrivateInternals_DynamicMapImpl<CacheDef<?, ?>> cacheDefMap;

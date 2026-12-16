@@ -121,8 +121,7 @@ public class JGroupsForwardingContractTest extends ForwardingContractTestBase {
             indexGroupHandler,
             indexProjectHandler,
             cacheEvictionHandler,
-            g -> new CacheKeyJsonParser(cacheDefinitions(), g),
-            gson,
+            new CacheKeyJsonParser(cacheDefinitions(), gson),
             eventHandler,
             projectListUpdateHandler,
             metricsRegistry));

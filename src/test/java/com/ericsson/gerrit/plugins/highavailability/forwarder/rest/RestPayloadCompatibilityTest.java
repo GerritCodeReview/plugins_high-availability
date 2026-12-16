@@ -38,6 +38,7 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.HttpResponseHandler.HttpResult;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.testing.CacheKeyCase;
 import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo;
@@ -101,7 +102,8 @@ public class RestPayloadCompatibilityTest {
       "{'type':'project-created','eventCreatedOn':1700000000,"
           + "'projectName':'test/project','headName':'refs/heads/master'}";
 
-  private final Gson gson = RestForwarderModule.buildRestGson(new EventGsonProvider().get());
+  private final Gson gson =
+      ForwarderCommandsModule.buildCommandsGson(new EventGsonProvider().get());
   private final ProcessorMetricsRegistry processorMetrics = mock(ProcessorMetricsRegistry.class);
   private final List<String> postedBodies = new ArrayList<>();
   private RestForwarder forwarder;
@@ -163,7 +165,7 @@ public class RestPayloadCompatibilityTest {
     List<JsonElement> expected = new ArrayList<>();
     for (CacheKeyCase cacheCase : CacheKeyCase.all()) {
       forwarder.evict(cacheCase.forwardedName(), cacheCase.key()).get();
-      expected.add(parse(cacheCase.restKeyJson()));
+      expected.add(parse(cacheCase.keyJson()));
     }
 
     assertThat(postedBodies.stream().map(RestPayloadCompatibilityTest::parse).toList())
@@ -227,16 +229,7 @@ public class RestPayloadCompatibilityTest {
     ForwardedCacheEvictionHandler handler = mock(ForwardedCacheEvictionHandler.class);
     HttpServlet servlet =
         new CacheRestApiServlet(
-            handler,
-            g -> {
-              try {
-                return new CacheKeyJsonParser(cacheDefinitions(), g);
-              } catch (IOException e) {
-                throw new RuntimeException(e);
-              }
-            },
-            gson,
-            processorMetrics);
+            handler, new CacheKeyJsonParser(cacheDefinitions(), gson), processorMetrics);
     List<CacheKeyCase> cases = CacheKeyCase.all();
 
     for (CacheKeyCase cacheCase : cases) {
@@ -244,7 +237,7 @@ public class RestPayloadCompatibilityTest {
           servlet,
           "/cache/" + cacheCase.forwardedName(),
           "/" + cacheCase.forwardedName(),
-          cacheCase.restKeyJson());
+          cacheCase.keyJson());
     }
 
     ArgumentCaptor<CacheEntry> evicted = ArgumentCaptor.forClass(CacheEntry.class);

@@ -32,6 +32,5 @@ public class ForwarderModule extends FactoryModule {
     bind(ForwarderMetricsRegistry.class).in(Scopes.SINGLETON);
     factory(ProcessorMetrics.Factory.class);
     bind(ProcessorMetricsRegistry.class).in(Scopes.SINGLETON);
-    factory(CacheKeyJsonParser.Factory.class);
   }
 }

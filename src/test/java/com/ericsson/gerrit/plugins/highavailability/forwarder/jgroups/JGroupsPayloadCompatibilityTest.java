@@ -360,7 +360,7 @@ public class JGroupsPayloadCompatibilityTest {
     for (CacheKeyCase cacheCase : cases) {
       JsonObject message = new JsonObject();
       message.addProperty("cacheName", cacheCase.forwardedName());
-      message.addProperty("keyJson", cacheCase.jgroupsKeyJson().replace('\'', '"'));
+      message.addProperty("keyJson", cacheCase.keyJson().replace('\'', '"'));
       message.addProperty("type", "CACHE_EVICTION");
       message.addProperty("eventCreatedOn", 1_700_000_000_123L);
       receive(message.toString());
@@ -376,7 +376,7 @@ public class JGroupsPayloadCompatibilityTest {
   private void assertWithKeyJson(CacheKeyCase cacheCase, String actualKeyJson) {
     assertWithMessage(cacheCase.toString())
         .that(parse(actualKeyJson))
-        .isEqualTo(parse(cacheCase.jgroupsKeyJson()));
+        .isEqualTo(parse(cacheCase.keyJson()));
   }
 
   private void assertSentMessage(String expectedJson) {
@@ -469,8 +469,7 @@ public class JGroupsPayloadCompatibilityTest {
             indexGroupHandler,
             indexProjectHandler,
             cacheEvictionHandler,
-            g -> new CacheKeyJsonParser(cacheDefinitions(), g),
-            gson,
+            new CacheKeyJsonParser(cacheDefinitions(), gson),
             eventHandler,
             projectListUpdateHandler,
             metricsRegistry));

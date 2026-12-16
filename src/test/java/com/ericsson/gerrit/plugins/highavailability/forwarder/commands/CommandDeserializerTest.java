@@ -153,6 +153,14 @@ public class CommandDeserializerTest {
   }
 
   @Test
+  public void accountIdDeserializesBothFormats() {
+    Account.Id accountId = Account.id(1001);
+
+    assertThat(gson.fromJson("1001", Account.Id.class)).isEqualTo(accountId);
+    assertThat(gson.fromJson("{\"id\":1001}", Account.Id.class)).isEqualTo(accountId);
+  }
+
+  @Test
   public void evictCacheAuthTokenAccountId() {
     Account.Id accountId = Account.id(1001);
     String keyJson = gson.toJson(accountId);

@@ -22,6 +22,7 @@ import static javax.servlet.http.HttpServletResponse.SC_UNSUPPORTED_MEDIA_TYPE;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedEventHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandsGson;
 import com.google.common.net.MediaType;
 import com.google.gerrit.server.events.Event;
 import com.google.gson.Gson;
@@ -41,7 +42,7 @@ class EventRestApiServlet extends AbstractRestApiServlet {
   @Inject
   EventRestApiServlet(
       ForwardedEventHandler forwardedEventHandler,
-      @RestGson Gson gson,
+      @CommandsGson Gson gson,
       ProcessorMetricsRegistry metricRegistry) {
     super(metricRegistry, EventType.EVENT_SENT, null);
     this.forwardedEventHandler = forwardedEventHandler;
