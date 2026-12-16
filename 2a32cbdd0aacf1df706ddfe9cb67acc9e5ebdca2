@@ -16,6 +16,24 @@
       "message": "Document behaviour",
       "revId": "2a32cbdd0aacf1df706ddfe9cb67acc9e5ebdca2",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d0de6346_c89f39b8",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/Configuration.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 167,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-16T10:29:43Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "47979281_26443446",
+      "revId": "2a32cbdd0aacf1df706ddfe9cb67acc9e5ebdca2",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
   ]
 }
