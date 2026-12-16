@@ -30,7 +30,7 @@ public class FailsafeExecutorProvider implements Provider<FailsafeExecutor<Resul
   private final WorkQueue workQueue;
 
   @Inject
-  FailsafeExecutorProvider(Configuration cfg, WorkQueue workQueue) {
+  public FailsafeExecutorProvider(Configuration cfg, WorkQueue workQueue) {
     this.cfg = cfg;
     this.workQueue = workQueue;
   }

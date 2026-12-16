@@ -27,13 +27,13 @@ import org.apache.http.client.methods.HttpPost;
 import org.apache.http.entity.StringEntity;
 import org.apache.http.impl.client.CloseableHttpClient;
 
-class HttpSession {
+public class HttpSession {
   public static final String HEADER_EVENT_CREATED_ON = "Event-Created-On";
 
   private final CloseableHttpClient httpClient;
 
   @Inject
-  HttpSession(CloseableHttpClient httpClient) {
+  public HttpSession(CloseableHttpClient httpClient) {
     this.httpClient = httpClient;
   }
 

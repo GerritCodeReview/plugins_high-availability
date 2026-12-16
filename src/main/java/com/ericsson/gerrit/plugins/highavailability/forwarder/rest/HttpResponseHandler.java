@@ -24,13 +24,13 @@ import org.apache.http.HttpResponse;
 import org.apache.http.client.ResponseHandler;
 import org.apache.http.util.EntityUtils;
 
-class HttpResponseHandler implements ResponseHandler<HttpResult> {
+public class HttpResponseHandler implements ResponseHandler<HttpResult> {
 
-  static class HttpResult {
+  public static class HttpResult {
     private final boolean successful;
     private final String message;
 
-    HttpResult(boolean successful, String message) {
+    public HttpResult(boolean successful, String message) {
       this.successful = successful;
       this.message = message;
     }

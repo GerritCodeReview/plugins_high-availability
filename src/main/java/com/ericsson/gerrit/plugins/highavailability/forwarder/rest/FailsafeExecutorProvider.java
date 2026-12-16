@@ -31,7 +31,7 @@ public class FailsafeExecutorProvider implements Provider<FailsafeExecutor<Resul
   private final Configuration cfg;
 
   @Inject
-  FailsafeExecutorProvider(Configuration cfg) {
+  public FailsafeExecutorProvider(Configuration cfg) {
     this.cfg = cfg;
   }
 
