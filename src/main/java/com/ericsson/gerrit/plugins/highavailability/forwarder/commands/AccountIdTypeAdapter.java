@@ -28,10 +28,16 @@ public class AccountIdTypeAdapter
   @Override
   public Account.Id deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context)
       throws JsonParseException {
-    if (json == null || !json.isJsonPrimitive() || !json.getAsJsonPrimitive().isNumber()) {
+    if (json == null) {
       throw new JsonParseException("Invalid account ID value: " + json);
     }
-    return Account.id(json.getAsInt());
+    if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isNumber()) {
+      return Account.id(json.getAsInt());
+    } else if (json.isJsonObject()) {
+      // Fallback for deprecated cache key serialization format.
+      return Account.id(json.getAsJsonObject().get("id").getAsInt());
+    }
+    throw new JsonParseException("Invalid account ID value: " + json);
   }
 
   @Override

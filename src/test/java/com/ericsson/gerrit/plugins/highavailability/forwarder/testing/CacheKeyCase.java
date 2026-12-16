@@ -35,19 +35,14 @@ import com.google.gerrit.entities.Project;
  *     nodes running another version of the plugin.
  */
 public record CacheKeyCase(
-    String pluginName,
-    String name,
-    Class<?> keyType,
-    Object key,
-    String restKeyJson,
-    String jgroupsKeyJson) {
+    String pluginName, String name, Class<?> keyType, Object key, String keyJson) {
   private static final String GROUP_UUID = "90b3042d9094a37985f3f9281391dbbe9a5addad";
 
   public static ImmutableList<CacheKeyCase> all() {
     return ImmutableList.of(
-        accountId(Constants.ACCOUNTS),
-        accountId(Constants.GROUPS_BYMEMBER),
-        accountId(Constants.TOKENS),
+        core(Constants.ACCOUNTS, Account.Id.class, Account.id(1001), "1001"),
+        core(Constants.GROUPS_BYMEMBER, Account.Id.class, Account.id(1001), "1001"),
+        core(Constants.TOKENS, Account.Id.class, Account.id(1001), "1001"),
         core(Constants.GROUPS, AccountGroup.Id.class, AccountGroup.id(42), "{\"id\":42}"),
         core(
             Constants.GROUPS_BYINCLUDE,
@@ -72,18 +67,12 @@ public record CacheKeyCase(
         plugin("project-keyed", Project.NameKey.class, Project.nameKey("foo"), "\"foo\""));
   }
 
-  /** The JSON of {@code Account.Id} differs: an object in REST but a number in JGroups. */
-  private static CacheKeyCase accountId(String name) {
-    return new CacheKeyCase(
-        Constants.GERRIT, name, Account.Id.class, Account.id(1001), "{\"id\":1001}", "1001");
-  }
-
   private static CacheKeyCase core(String name, Class<?> keyType, Object key, String keyJson) {
-    return new CacheKeyCase(Constants.GERRIT, name, keyType, key, keyJson, keyJson);
+    return new CacheKeyCase(Constants.GERRIT, name, keyType, key, keyJson);
   }
 
   private static CacheKeyCase plugin(String name, Class<?> keyType, Object key, String keyJson) {
-    return new CacheKeyCase("my-plugin", name, keyType, key, keyJson, keyJson);
+    return new CacheKeyCase("my-plugin", name, keyType, key, keyJson);
   }
 
   /** The cache name as it is passed to {@code Forwarder.evict}: plugin caches are prefixed. */

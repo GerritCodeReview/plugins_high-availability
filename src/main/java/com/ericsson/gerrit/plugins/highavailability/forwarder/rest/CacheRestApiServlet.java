@@ -24,7 +24,6 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
 import com.google.common.base.Splitter;
-import com.google.gson.Gson;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import java.io.IOException;
@@ -43,12 +42,11 @@ class CacheRestApiServlet extends AbstractRestApiServlet {
   @Inject
   CacheRestApiServlet(
       ForwardedCacheEvictionHandler forwardedCacheEvictionHandler,
-      CacheKeyJsonParser.Factory cacheKeyParserFactory,
-      @RestGson Gson gson,
+      CacheKeyJsonParser cacheKeyParser,
       ProcessorMetricsRegistry metricRegistry) {
     super(metricRegistry, EventType.CACHE_EVICTION, null);
     this.forwardedCacheEvictionHandler = forwardedCacheEvictionHandler;
-    this.cacheKeyParser = cacheKeyParserFactory.create(gson);
+    this.cacheKeyParser = cacheKeyParser;
   }
 
   @Override

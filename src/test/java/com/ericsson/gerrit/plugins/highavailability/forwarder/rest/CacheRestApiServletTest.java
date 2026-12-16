@@ -27,8 +27,10 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheNotFoundExcep
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
 import com.google.common.net.MediaType;
 import com.google.gerrit.extensions.registration.DynamicMap;
+import com.google.gerrit.server.events.EventGsonProvider;
 import com.google.gson.Gson;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -53,12 +55,11 @@ public class CacheRestApiServletTest {
   @Before
   public void setUp() {
     when(metricsRegistry.get(any())).thenReturn(metrics);
-    Gson gson = new Gson();
+    Gson gson = ForwarderCommandsModule.buildCommandsGson(new EventGsonProvider().get());
     servlet =
         new CacheRestApiServlet(
             forwardedCacheEvictionHandlerMock,
-            g -> new CacheKeyJsonParser(DynamicMap.emptyMap(), g),
-            gson,
+            new CacheKeyJsonParser(DynamicMap.emptyMap(), gson),
             metricsRegistry);
   }
 

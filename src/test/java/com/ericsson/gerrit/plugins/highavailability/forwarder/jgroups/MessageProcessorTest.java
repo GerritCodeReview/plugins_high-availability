@@ -94,7 +94,7 @@ public class MessageProcessorTest {
   public void setUp() throws Exception {
     when(metricsRegistry.get(any())).thenReturn(processorMetrics);
     Gson eventGson = new EventGsonProvider().get();
-    gson = new ForwarderCommandsModule().buildCommandsGson(eventGson);
+    gson = ForwarderCommandsModule.buildCommandsGson(eventGson);
 
     indexChangeHandler = createHandlerMock(ForwardedIndexChangeHandler.class);
     indexBatchChangeHandler = createHandlerMock(ForwardedIndexBatchChangeHandler.class);
@@ -127,8 +127,7 @@ public class MessageProcessorTest {
                 indexGroupHandler,
                 indexProjectHandler,
                 cacheEvictionHandler,
-                g -> new CacheKeyJsonParser(DynamicMap.emptyMap(), g),
-                gson,
+                new CacheKeyJsonParser(DynamicMap.emptyMap(), gson),
                 eventHandler,
                 projectListUpdateHandler,
                 metricsRegistry));

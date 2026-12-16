@@ -33,7 +33,6 @@ import com.google.gerrit.entities.Account;
 import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
-import com.google.gson.Gson;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import java.time.Instant;
@@ -63,8 +62,7 @@ public class CommandProcessorImpl implements CommandProcessor {
       ForwardedIndexGroupHandler indexGroupHandler,
       ForwardedIndexProjectHandler indexProjectHandler,
       ForwardedCacheEvictionHandler cacheEvictionHandler,
-      CacheKeyJsonParser.Factory cacheKeyJsonParserFactory,
-      @CommandsGson Gson gson,
+      CacheKeyJsonParser cacheKeyJsonParser,
       ForwardedEventHandler eventHandler,
       ForwardedProjectListUpdateHandler projectListUpdateHandler,
       ProcessorMetricsRegistry metricRegistry) {
@@ -74,7 +72,7 @@ public class CommandProcessorImpl implements CommandProcessor {
     this.indexGroupHandler = indexGroupHandler;
     this.indexProjectHandler = indexProjectHandler;
     this.cacheEvictionHandler = cacheEvictionHandler;
-    this.cacheKeyJsonParser = cacheKeyJsonParserFactory.create(gson);
+    this.cacheKeyJsonParser = cacheKeyJsonParser;
     this.eventHandler = eventHandler;
     this.projectListUpdateHandler = projectListUpdateHandler;
     this.metricRegistry = metricRegistry;

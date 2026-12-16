@@ -15,6 +15,7 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder;
 
 import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandsGson;
 import com.google.common.base.CharMatcher;
 import com.google.common.base.Strings;
 import com.google.gerrit.entities.Project;
@@ -22,19 +23,14 @@ import com.google.gerrit.extensions.registration.DynamicMap;
 import com.google.gerrit.server.cache.CacheDef;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
-import com.google.inject.assistedinject.Assisted;
-import com.google.inject.assistedinject.AssistedInject;
+import com.google.inject.Inject;
 
 public class CacheKeyJsonParser {
-  public interface Factory {
-    CacheKeyJsonParser create(Gson gson);
-  }
-
   private final Gson gson;
   private final DynamicMap<CacheDef<?, ?>> cachesMap;
 
-  @AssistedInject
-  public CacheKeyJsonParser(DynamicMap<CacheDef<?, ?>> cachesMap, @Assisted Gson gson) {
+  @Inject
+  public CacheKeyJsonParser(DynamicMap<CacheDef<?, ?>> cachesMap, @CommandsGson Gson gson) {
     this.gson = gson;
     this.cachesMap = cachesMap;
   }

@@ -27,7 +27,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.Configuration;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheKeyJsonParser;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedEventHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedIndexAccountHandler;
@@ -41,15 +40,17 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwarderMetricsRegistry;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.CommandsGson;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.HttpResponseHandler.HttpResult;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.testing.ForwardingContractTestBase;
 import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo;
 import com.google.common.collect.ImmutableSet;
-import com.google.gerrit.extensions.config.FactoryModule;
 import com.google.gerrit.extensions.registration.DynamicMap;
 import com.google.gerrit.server.cache.CacheDef;
 import com.google.gerrit.server.events.EventGsonProvider;
 import com.google.gson.Gson;
+import com.google.inject.AbstractModule;
 import com.google.inject.Guice;
 import com.google.inject.Provider;
 import com.google.inject.TypeLiteral;
@@ -95,7 +96,7 @@ public class RestForwardingContractTest extends ForwardingContractTestBase {
 
   @Before
   public void setUp() throws Exception {
-    Gson restGson = RestForwarderModule.buildRestGson(new EventGsonProvider().get());
+    Gson restGson = ForwarderCommandsModule.buildCommandsGson(new EventGsonProvider().get());
     forwarder = createForwarder(restGson);
     servletFilter = createServletFilter(restGson);
   }
@@ -188,7 +189,7 @@ public class RestForwardingContractTest extends ForwardingContractTestBase {
 
     Guice.createInjector(
         new RestForwarderServletModule(cfg),
-        new FactoryModule() {
+        new AbstractModule() {
           @Override
           protected void configure() {
             bind(ForwardedIndexAccountHandler.class).toInstance(indexAccountHandler);
@@ -200,9 +201,8 @@ public class RestForwardingContractTest extends ForwardingContractTestBase {
             bind(ForwardedEventHandler.class).toInstance(eventHandler);
             bind(ForwardedProjectListUpdateHandler.class).toInstance(projectListUpdateHandler);
             bind(ProcessorMetricsRegistry.class).toInstance(metricsRegistry);
-            bind(Gson.class).annotatedWith(RestGson.class).toInstance(restGson);
+            bind(Gson.class).annotatedWith(CommandsGson.class).toInstance(restGson);
             bind(new TypeLiteral<DynamicMap<CacheDef<?, ?>>>() {}).toInstance(cacheDefs);
-            factory(CacheKeyJsonParser.Factory.class);
           }
         });
 
