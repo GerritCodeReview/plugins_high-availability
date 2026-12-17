@@ -1,0 +1,255 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a794b4ff_90b8e99c",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/ForwardedCacheEvictionHandler.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 21,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:19:02Z",
+      "side": 1,
+      "message": "This looks like unwanted depencency: the forwarder package now depends on `BadReqeustException` which is a REST/HTTP concept and also comes from the restapi package.",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e8a5b1c2_2b6ed677",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/commands/CommandProcessor.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 32,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:19:02Z",
+      "side": 1,
+      "message": "why is this necessary now and wasn\u0027t necessary before this change?",
+      "range": {
+        "startLine": 32,
+        "startChar": 48,
+        "endLine": 32,
+        "endChar": 65
+      },
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "754d745e_0410b599",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/commands/CommandProcessorImpl.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 29,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:19:02Z",
+      "side": 1,
+      "message": "CacheKeyJsonParser lives in the rest package. Pulling it into CommandProcessorImpl in the commands package introduces a dependency from the commands layer back into the REST layer — which inverts the intended layering.",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "3e38b99b_ebc516ab",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/commands/CommandProcessorImpl.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 68,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:19:02Z",
+      "side": 1,
+      "message": "Why does CommandProcessorImpl need to get an additional dependency in the context of making REST based forwarding using the Commands layer?",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b9c91c6b_a6c805c5",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/commands/CommandProcessorImpl.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 110,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:19:02Z",
+      "side": 1,
+      "message": "This looks now more complex than it was in the base version",
+      "range": {
+        "startLine": 107,
+        "startChar": 0,
+        "endLine": 110,
+        "endChar": 80
+      },
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "cb5ddc6d_567b5249",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/AbstractRestApiServlet.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 29,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:19:02Z",
+      "side": 1,
+      "message": "This is a dependency from the base class on a concrete subclass, which we should avoid...",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "5d782120_e9e83ce9",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/AbstractRestApiServlet.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 87,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:19:02Z",
+      "side": 1,
+      "message": "The Method enum and the switch here are unnecessary indirection. doPost() and doDelete() already know which HTTP method is being handled — passing that knowledge as an enum to process() only to switch back to getPostCommand()/getDeleteCommand() adds a round-trip with no benefit. Consider implementing service(HttpServletRequest, HttpServletResponse) instead and replacing the two getPostCommand()/getDeleteCommand() methods with a single parseCommand(HttpServletRequest). The method dispatch would then live in the subclass implementations of parseCommand(), closer to where the command is actually constructed, and the Method enum and getEventType(Method) abstract method could be removed.",
+      "range": {
+        "startLine": 82,
+        "startChar": 0,
+        "endLine": 87,
+        "endChar": 40
+      },
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "056ffe34_6e9d9071",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/AbstractRestApiServlet.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 91,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:19:02Z",
+      "side": 1,
+      "message": "This handles an exception introduced in a subclass. If this class needs to know about the UnsupportedMediaTypeException then move that exception here.",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "526ee71f_07afbcf4",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/AbstractRestApiServlet.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 101,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:19:02Z",
+      "side": 1,
+      "message": "This discards the returned Future completely. This requires at least a comment to make clear why is this intentional",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c98096a6_63e48b97",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/AbstractRestApiServlet.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 108,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:19:02Z",
+      "side": 1,
+      "message": "It looks like metrics are not updated in on the success path in this method?",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1319c165_6bae1757",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/AbstractRestApiServlet.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 147,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:19:02Z",
+      "side": 1,
+      "message": "Unrelated to this change: this creates a `Long` object which is immediately unboxed. We should rather use `Long.parseLong`",
+      "range": {
+        "startLine": 147,
+        "startChar": 43,
+        "endLine": 147,
+        "endChar": 71
+      },
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "40782b89_74e24e46",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/CacheRestApiServlet.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 45,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:19:02Z",
+      "side": 1,
+      "message": "This is raw JSON string now and the reason why CommandProcessorImpl introduced the dependency to the CacheKeyJsonParser. The command is not self-contained. All other commands carry decoded, typed values. EvictCache is now an exception to this rule.",
+      "range": {
+        "startLine": 45,
+        "startChar": 39,
+        "endLine": 45,
+        "endChar": 43
+      },
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "7ed1cea0_3e15dec7",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/EventRestApiServletTest.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 109,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:19:02Z",
+      "side": 1,
+      "message": "passing null here means potential NPE in the CommandProcessorImpl code. I guess that the test passes because the EvictCache branch is never reached from this test.",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    }
+  ]
+}
