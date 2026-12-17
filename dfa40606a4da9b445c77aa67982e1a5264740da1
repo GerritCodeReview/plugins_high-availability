@@ -1,0 +1,78 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "32436bdf_0d2e6f30",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/Configuration.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 171,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T13:20:24Z",
+      "side": 1,
+      "message": "import?",
+      "range": {
+        "startLine": 171,
+        "startChar": 10,
+        "endLine": 171,
+        "endChar": 61
+      },
+      "revId": "dfa40606a4da9b445c77aa67982e1a5264740da1",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "5b576d5a_94042bbb",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/Configuration.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 183,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T13:20:24Z",
+      "side": 1,
+      "message": "The commit message tells nothing about deprecation?",
+      "revId": "dfa40606a4da9b445c77aa67982e1a5264740da1",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "888db177_d78d1f73",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/Configuration.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 187,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T13:20:24Z",
+      "side": 1,
+      "message": "The code in the base version filtered out null and empty entries but that code is now removed. The sanitizePeerUrl will probably throw a NPE exception for a null case. Further we would add empty strings to the peerInfos.",
+      "revId": "dfa40606a4da9b445c77aa67982e1a5264740da1",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "14b95b91_b670d726",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/Module.java",
+        "patchSetId": 14
+      },
+      "lineNbr": 71,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T13:20:24Z",
+      "side": 1,
+      "message": "The `JGroupsProcessorModule` is installed even when `isReceiver()\u003dfalse`",
+      "revId": "dfa40606a4da9b445c77aa67982e1a5264740da1",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    }
+  ]
+}
