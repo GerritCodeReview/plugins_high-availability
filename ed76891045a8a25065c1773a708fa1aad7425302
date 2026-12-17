@@ -100,6 +100,30 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "0ef05299_7d7067d4",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/commands/CommandProcessorImpl.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 110,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-17T14:08:59Z",
+      "side": 1,
+      "message": "Actually the base version is buggy. CacheEntry assumes that the provided Object is the key. Jgroups however sent the JSON-serialized key, which doesn\u0027t match the actual cache key. Thus, this just would fail eviction.",
+      "parentUuid": "b9c91c6b_a6c805c5",
+      "range": {
+        "startLine": 107,
+        "startChar": 0,
+        "endLine": 110,
+        "endChar": 80
+      },
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "cb5ddc6d_567b5249",
         "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/AbstractRestApiServlet.java",
         "patchSetId": 9
