@@ -1,0 +1,112 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "bd6c4910_d01cd2f5",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/Module.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 67,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:49:13Z",
+      "side": 1,
+      "message": "This case now does nothing. Before, this change the `Forwarder` was bound to `NoForwarder`. Also the comment that another plugin will provide a binding is omitted. At least a comment must be here. The `NoForwarder` implementation is used as a placeholder to avoid null checks until another plugin provides a real forwarder implementation.",
+      "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0159e541_887317b6",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/ForwarderModule.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 61,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:49:13Z",
+      "side": 1,
+      "message": "The `IndexListenerModule` is installed here and also in the `ProcessorModule` and both places are guarded by the exactly same condition.",
+      "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ffc84f89_dba975df",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/processor/ProcessorModule.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 44,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:49:13Z",
+      "side": 1,
+      "message": "The `IndexListenerModule` is installed here and also in the `ForwarderModule` and both places are guarded by the exactly same condition.",
+      "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6ee3e6f4_808970f2",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/processor/rest/CacheKeyJsonParser.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 17,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:49:13Z",
+      "side": 1,
+      "message": "Here (and in several other places) we have dependency from processor to forwarder package. This is exactly the kind of coupling this refactoring aims to fix. In this case, the Constants should proably move to a neutral/shared package.",
+      "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "08344ea6_94877f92",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/processor/rest/CacheKeyJsonParser.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 18,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:49:13Z",
+      "side": 1,
+      "message": "Seems like this change deletes RestGson, but here it is still imported",
+      "range": {
+        "startLine": 18,
+        "startChar": 67,
+        "endLine": 18,
+        "endChar": 75
+      },
+      "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f1eca288_30e7fb7d",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/processor/rest/ChangeIndexEventParser.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 17,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-17T12:49:13Z",
+      "side": 1,
+      "message": "Seems like this change deletes RestGson, but here it is still imported",
+      "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    }
+  ]
+}
