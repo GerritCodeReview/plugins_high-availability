@@ -20,6 +20,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "69e9ba95_1881f4f0",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-18T13:31:05Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "2db52a6e_ef997de1",
+      "revId": "2c91f230c67dffb7e35a4afe01cad823d84957e3",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "dbf4fd04_26f61f7f",
         "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/CacheRestApiServletTest.java",
         "patchSetId": 1
