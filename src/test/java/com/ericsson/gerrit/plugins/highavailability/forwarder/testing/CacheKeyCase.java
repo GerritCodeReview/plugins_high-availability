@@ -14,68 +14,62 @@
 
 package com.ericsson.gerrit.plugins.highavailability.forwarder.testing;
 
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.WireFixtures.ACCOUNT_GROUP_ID_KEY_JSON;
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.WireFixtures.ACCOUNT_GROUP_UUID_KEY_JSON;
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.WireFixtures.ACCOUNT_ID_KEY_JGROUPS_JSON;
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.WireFixtures.ACCOUNT_ID_KEY_REST_JSON;
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.WireFixtures.GROUP_UUID;
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.WireFixtures.PLUGIN_INTEGER_KEY_JSON;
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.WireFixtures.PLUGIN_PROJECT_NAME_KEY_JSON;
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.WireFixtures.PLUGIN_STRING_KEY_JSON;
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.WireFixtures.PROJECT_NAME_KEY_JSON;
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.WireFixtures.USERNAME_KEY_JSON;
-import static com.ericsson.gerrit.plugins.highavailability.forwarder.testing.WireFixtures.WEB_SESSION_KEY_JSON;
-
 import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheEntry;
 import com.google.common.collect.ImmutableList;
 import com.google.gerrit.entities.Account;
 import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Project;
 
 /**
- * A cache key as it is handed untyped to {@code Forwarder.evict}, together with the JSON it is
- * expected to be serialized to, see {@link WireFixtures}.
+ * A cache and the type of its keys, as the cache is defined in Gerrit core or in a plugin, together
+ * with a key to evict.
  *
- * @param cacheName the name of the cache as passed to the forwarder, plugin caches are prefixed
- *     with the name of the plugin
+ * @param pluginName the plugin owning the cache, {@link Constants#GERRIT} for core caches
+ * @param name the name of the cache, without the plugin prefix
+ * @param keyType the type of the keys of the cache
  * @param key the key to evict
- * @param restKeyJson the expected JSON of the key in the REST forwarder
- * @param jgroupsKeyJson the expected JSON of the key in the JGroups forwarder
  */
-public record CacheKeyCase(
-    String cacheName, Object key, String restKeyJson, String jgroupsKeyJson) {
+public record CacheKeyCase(String pluginName, String name, Class<?> keyType, Object key) {
+  private static final String GROUP_UUID = "90b3042d9094a37985f3f9281391dbbe9a5addad";
 
   public static ImmutableList<CacheKeyCase> all() {
     return ImmutableList.of(
-        forAccountIdKey(Constants.ACCOUNTS),
-        forAccountIdKey(Constants.GROUPS_BYMEMBER),
-        forAccountIdKey(Constants.TOKENS),
-        forObjectKey(Constants.GROUPS, AccountGroup.id(42), ACCOUNT_GROUP_ID_KEY_JSON),
-        forObjectKey(
-            Constants.GROUPS_BYINCLUDE, AccountGroup.uuid(GROUP_UUID), ACCOUNT_GROUP_UUID_KEY_JSON),
-        forObjectKey(
-            Constants.GROUPS_MEMBERS, AccountGroup.uuid(GROUP_UUID), ACCOUNT_GROUP_UUID_KEY_JSON),
-        forObjectKey(Constants.PROJECTS, Project.nameKey("team/my-project"), PROJECT_NAME_KEY_JSON),
-        forObjectKey("ldap_usernames", "jdoe", USERNAME_KEY_JSON),
-        forObjectKey("sshkeys", "jdoe", USERNAME_KEY_JSON),
-        forObjectKey("web_sessions", "aSession=", WEB_SESSION_KEY_JSON),
-        forObjectKey("my-plugin.string-keyed", "some-key", PLUGIN_STRING_KEY_JSON),
-        forObjectKey("my-plugin.integer-keyed", 5, PLUGIN_INTEGER_KEY_JSON),
-        forObjectKey(
-            "my-plugin.project-keyed", Project.nameKey("foo"), PLUGIN_PROJECT_NAME_KEY_JSON));
+        core(Constants.ACCOUNTS, Account.Id.class, Account.id(1001)),
+        core(Constants.GROUPS_BYMEMBER, Account.Id.class, Account.id(1001)),
+        core(Constants.TOKENS, Account.Id.class, Account.id(1001)),
+        core(Constants.GROUPS, AccountGroup.Id.class, AccountGroup.id(42)),
+        core(Constants.GROUPS_BYINCLUDE, AccountGroup.UUID.class, AccountGroup.uuid(GROUP_UUID)),
+        core(Constants.GROUPS_MEMBERS, AccountGroup.UUID.class, AccountGroup.uuid(GROUP_UUID)),
+        core(Constants.PROJECTS, Project.NameKey.class, Project.nameKey("team/my-project")),
+        core("ldap_usernames", String.class, "jdoe"),
+        core("sshkeys", String.class, "jdoe"),
+        core("web_sessions", String.class, "aSession="),
+        plugin("string-keyed", String.class, "some-key"),
+        plugin("integer-keyed", Integer.class, 5),
+        plugin("project-keyed", Project.NameKey.class, Project.nameKey("foo")));
   }
 
-  private static CacheKeyCase forAccountIdKey(String cacheName) {
-    return new CacheKeyCase(
-        cacheName, Account.id(1001), ACCOUNT_ID_KEY_REST_JSON, ACCOUNT_ID_KEY_JGROUPS_JSON);
+  private static CacheKeyCase core(String name, Class<?> keyType, Object key) {
+    return new CacheKeyCase(Constants.GERRIT, name, keyType, key);
   }
 
-  private static CacheKeyCase forObjectKey(String cacheName, Object key, String keyJson) {
-    return new CacheKeyCase(cacheName, key, keyJson, keyJson);
+  private static CacheKeyCase plugin(String name, Class<?> keyType, Object key) {
+    return new CacheKeyCase("my-plugin", name, keyType, key);
+  }
+
+  /** The cache name as it is passed to {@code Forwarder.evict}: plugin caches are prefixed. */
+  public String forwardedName() {
+    return Constants.GERRIT.equals(pluginName) ? name : pluginName + "." + name;
+  }
+
+  /** The entry which is expected to be evicted on the receiving side. */
+  public CacheEntry expectedEntry() {
+    return new CacheEntry(pluginName, name, key);
   }
 
   @Override
   public String toString() {
-    return cacheName + "(" + key.getClass().getSimpleName() + ")";
+    return forwardedName() + "(" + keyType.getSimpleName() + ")";
   }
 }
