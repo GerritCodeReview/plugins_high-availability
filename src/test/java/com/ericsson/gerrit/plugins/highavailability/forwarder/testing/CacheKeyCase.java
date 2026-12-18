@@ -29,33 +29,61 @@ import com.google.gerrit.entities.Project;
  * @param name the name of the cache, without the plugin prefix
  * @param keyType the type of the keys of the cache
  * @param key the key to evict
+ * @param restKeyJson the JSON of the key in the body of the REST request, written with single
+ *     quotes. It is part of the contract with nodes running another version of the plugin.
+ * @param jgroupsKeyJson the JSON of the key in the JGroups message, written with single quotes. It
+ *     is part of the contract with nodes running another version of the plugin.
  */
-public record CacheKeyCase(String pluginName, String name, Class<?> keyType, Object key) {
+public record CacheKeyCase(
+    String pluginName,
+    String name,
+    Class<?> keyType,
+    Object key,
+    String restKeyJson,
+    String jgroupsKeyJson) {
   private static final String GROUP_UUID = "90b3042d9094a37985f3f9281391dbbe9a5addad";
 
   public static ImmutableList<CacheKeyCase> all() {
     return ImmutableList.of(
-        core(Constants.ACCOUNTS, Account.Id.class, Account.id(1001)),
-        core(Constants.GROUPS_BYMEMBER, Account.Id.class, Account.id(1001)),
-        core(Constants.TOKENS, Account.Id.class, Account.id(1001)),
-        core(Constants.GROUPS, AccountGroup.Id.class, AccountGroup.id(42)),
-        core(Constants.GROUPS_BYINCLUDE, AccountGroup.UUID.class, AccountGroup.uuid(GROUP_UUID)),
-        core(Constants.GROUPS_MEMBERS, AccountGroup.UUID.class, AccountGroup.uuid(GROUP_UUID)),
-        core(Constants.PROJECTS, Project.NameKey.class, Project.nameKey("team/my-project")),
-        core("ldap_usernames", String.class, "jdoe"),
-        core("sshkeys", String.class, "jdoe"),
-        core("web_sessions", String.class, "aSession="),
-        plugin("string-keyed", String.class, "some-key"),
-        plugin("integer-keyed", Integer.class, 5),
-        plugin("project-keyed", Project.NameKey.class, Project.nameKey("foo")));
+        accountId(Constants.ACCOUNTS),
+        accountId(Constants.GROUPS_BYMEMBER),
+        accountId(Constants.TOKENS),
+        core(Constants.GROUPS, AccountGroup.Id.class, AccountGroup.id(42), "{'id':42}"),
+        core(
+            Constants.GROUPS_BYINCLUDE,
+            AccountGroup.UUID.class,
+            AccountGroup.uuid(GROUP_UUID),
+            "{'uuid':'" + GROUP_UUID + "'}"),
+        core(
+            Constants.GROUPS_MEMBERS,
+            AccountGroup.UUID.class,
+            AccountGroup.uuid(GROUP_UUID),
+            "{'uuid':'" + GROUP_UUID + "'}"),
+        core(
+            Constants.PROJECTS,
+            Project.NameKey.class,
+            Project.nameKey("team/my-project"),
+            "'team/my-project'"),
+        core("ldap_usernames", String.class, "jdoe", "'jdoe'"),
+        core("sshkeys", String.class, "jdoe", "'jdoe'"),
+        core("web_sessions", String.class, "aSession=", "'aSession='"),
+        plugin("string-keyed", String.class, "some-key", "'some-key'"),
+        plugin("integer-keyed", Integer.class, 5, "5"),
+        plugin("project-keyed", Project.NameKey.class, Project.nameKey("foo"), "'foo'"));
   }
 
-  private static CacheKeyCase core(String name, Class<?> keyType, Object key) {
-    return new CacheKeyCase(Constants.GERRIT, name, keyType, key);
+  /** The JSON of {@code Account.Id} differs: an object in REST but a number in JGroups. */
+  private static CacheKeyCase accountId(String name) {
+    return new CacheKeyCase(
+        Constants.GERRIT, name, Account.Id.class, Account.id(1001), "{'id':1001}", "1001");
   }
 
-  private static CacheKeyCase plugin(String name, Class<?> keyType, Object key) {
-    return new CacheKeyCase("my-plugin", name, keyType, key);
+  private static CacheKeyCase core(String name, Class<?> keyType, Object key, String keyJson) {
+    return new CacheKeyCase(Constants.GERRIT, name, keyType, key, keyJson, keyJson);
+  }
+
+  private static CacheKeyCase plugin(String name, Class<?> keyType, Object key, String keyJson) {
+    return new CacheKeyCase("my-plugin", name, keyType, key, keyJson, keyJson);
   }
 
   /** The cache name as it is passed to {@code Forwarder.evict}: plugin caches are prefixed. */
