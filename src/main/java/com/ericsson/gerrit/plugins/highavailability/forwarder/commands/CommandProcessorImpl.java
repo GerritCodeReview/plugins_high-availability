@@ -15,6 +15,7 @@
 package com.ericsson.gerrit.plugins.highavailability.forwarder.commands;
 
 import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheEntry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheKeyJsonParser;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedEventHandler;
@@ -32,6 +33,7 @@ import com.google.gerrit.entities.Account;
 import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
+import com.google.gson.Gson;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import java.time.Instant;
@@ -47,6 +49,7 @@ public class CommandProcessorImpl implements CommandProcessor {
   private final ForwardedIndexGroupHandler indexGroupHandler;
   private final ForwardedIndexProjectHandler indexProjectHandler;
   private final ForwardedCacheEvictionHandler cacheEvictionHandler;
+  private final CacheKeyJsonParser cacheKeyJsonParser;
   private final ForwardedEventHandler eventHandler;
   private final ForwardedProjectListUpdateHandler projectListUpdateHandler;
   private final ProcessorMetricsRegistry metricRegistry;
@@ -60,6 +63,8 @@ public class CommandProcessorImpl implements CommandProcessor {
       ForwardedIndexGroupHandler indexGroupHandler,
       ForwardedIndexProjectHandler indexProjectHandler,
       ForwardedCacheEvictionHandler cacheEvictionHandler,
+      CacheKeyJsonParser.Factory cacheKeyJsonParserFactory,
+      @CommandsGson Gson gson,
       ForwardedEventHandler eventHandler,
       ForwardedProjectListUpdateHandler projectListUpdateHandler,
       ProcessorMetricsRegistry metricRegistry) {
@@ -69,6 +74,7 @@ public class CommandProcessorImpl implements CommandProcessor {
     this.indexGroupHandler = indexGroupHandler;
     this.indexProjectHandler = indexProjectHandler;
     this.cacheEvictionHandler = cacheEvictionHandler;
+    this.cacheKeyJsonParser = cacheKeyJsonParserFactory.create(gson);
     this.eventHandler = eventHandler;
     this.projectListUpdateHandler = projectListUpdateHandler;
     this.metricRegistry = metricRegistry;
@@ -100,7 +106,10 @@ public class CommandProcessorImpl implements CommandProcessor {
                 indexAccountHandler.index(Account.id(indexAccount.getId()));
             case EvictCache evictCache -> {
               cacheEvictionHandler.evict(
-                  CacheEntry.from(evictCache.getCacheName(), evictCache.getKeyJson()));
+                  CacheEntry.from(
+                      evictCache.getCacheName(),
+                      cacheKeyJsonParser.fromJson(
+                          evictCache.getCacheName(), evictCache.getKeyJson())));
               yield CompletableFuture.completedFuture(true);
             }
             case PostEvent postEvent -> {

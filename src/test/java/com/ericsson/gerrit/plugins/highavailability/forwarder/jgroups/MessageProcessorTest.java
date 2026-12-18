@@ -24,6 +24,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheEntry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheKeyJsonParser;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheNotFoundException;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ChangeIndexEvent;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
@@ -51,6 +52,7 @@ import com.google.gerrit.entities.Account;
 import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
+import com.google.gerrit.extensions.registration.DynamicMap;
 import com.google.gerrit.server.events.Event;
 import com.google.gerrit.server.events.EventGsonProvider;
 import com.google.gerrit.server.events.EventTypes;
@@ -125,6 +127,8 @@ public class MessageProcessorTest {
                 indexGroupHandler,
                 indexProjectHandler,
                 cacheEvictionHandler,
+                g -> new CacheKeyJsonParser(DynamicMap.emptyMap(), g),
+                gson,
                 eventHandler,
                 projectListUpdateHandler,
                 metricsRegistry));
@@ -187,11 +191,12 @@ public class MessageProcessorTest {
   @Test
   public void evictCache() throws CacheNotFoundException {
     String CACHE = "foo";
-    String KEY_JSON = gson.toJson(100);
+    int KEY = 100;
+    String KEY_JSON = gson.toJson(KEY);
 
     EvictCache cmd = new EvictCache(CACHE, KEY_JSON, Instant.now());
     assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
-    CacheEntry e = CacheEntry.from(CACHE, KEY_JSON);
+    CacheEntry e = CacheEntry.from(CACHE, gson.fromJson(KEY_JSON, Object.class));
     verify(cacheEvictionHandler, times(1)).evict(e);
     verifyOtherHandlersNotUsed(cacheEvictionHandler);
   }
