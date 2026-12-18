@@ -17,8 +17,8 @@ package com.ericsson.gerrit.plugins.highavailability.forwarder.commands;
 import static com.google.common.truth.Truth.assertThat;
 
 import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheKeyJsonParser;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.EventType;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.rest.CacheKeyJsonParser;
 import com.google.gerrit.entities.Account;
 import com.google.gerrit.entities.Project;
 import com.google.gerrit.extensions.registration.DynamicMap;
@@ -38,7 +38,7 @@ public class CommandDeserializerTest {
   public void setUp() {
     Gson eventGson = new EventGsonProvider().get();
     this.gson = new ForwarderCommandsModule().buildCommandsGson(eventGson);
-    this.cacheKeyParser = new CacheKeyJsonParser(eventGson, DynamicMap.emptyMap());
+    this.cacheKeyParser = new CacheKeyJsonParser(DynamicMap.emptyMap(), gson);
   }
 
   @Test

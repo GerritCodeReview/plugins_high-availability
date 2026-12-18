@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
+package com.ericsson.gerrit.plugins.highavailability.forwarder;
 
 import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
 import com.google.common.base.CharMatcher;
@@ -22,16 +22,19 @@ import com.google.gerrit.extensions.registration.DynamicMap;
 import com.google.gerrit.server.cache.CacheDef;
 import com.google.gson.Gson;
 import com.google.gson.JsonElement;
-import com.google.inject.Inject;
-import com.google.inject.Singleton;
+import com.google.inject.assistedinject.Assisted;
+import com.google.inject.assistedinject.AssistedInject;
 
-@Singleton
 public class CacheKeyJsonParser {
+  public interface Factory {
+    CacheKeyJsonParser create(Gson gson);
+  }
+
   private final Gson gson;
   private final DynamicMap<CacheDef<?, ?>> cachesMap;
 
-  @Inject
-  public CacheKeyJsonParser(@RestGson Gson gson, DynamicMap<CacheDef<?, ?>> cachesMap) {
+  @AssistedInject
+  public CacheKeyJsonParser(DynamicMap<CacheDef<?, ?>> cachesMap, @Assisted Gson gson) {
     this.gson = gson;
     this.cachesMap = cachesMap;
   }

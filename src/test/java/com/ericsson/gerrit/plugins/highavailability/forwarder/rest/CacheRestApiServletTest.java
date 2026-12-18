@@ -22,6 +22,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheKeyJsonParser;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheNotFoundException;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
@@ -52,10 +53,12 @@ public class CacheRestApiServletTest {
   @Before
   public void setUp() {
     when(metricsRegistry.get(any())).thenReturn(metrics);
+    Gson gson = new Gson();
     servlet =
         new CacheRestApiServlet(
             forwardedCacheEvictionHandlerMock,
-            new CacheKeyJsonParser(new Gson(), DynamicMap.emptyMap()),
+            g -> new CacheKeyJsonParser(DynamicMap.emptyMap(), g),
+            gson,
             metricsRegistry);
   }
 

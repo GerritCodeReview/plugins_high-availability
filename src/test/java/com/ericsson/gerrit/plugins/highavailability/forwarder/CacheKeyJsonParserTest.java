@@ -12,11 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-package com.ericsson.gerrit.plugins.highavailability.forwarder.rest;
+package com.ericsson.gerrit.plugins.highavailability.forwarder;
 
 import static com.google.common.truth.Truth.assertThat;
 
 import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.ForwarderCommandsModule;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.Weigher;
 import com.google.gerrit.entities.Account;
@@ -36,7 +37,8 @@ import org.junit.Test;
 
 public class CacheKeyJsonParserTest {
   private static final Object EMPTY_JSON = "{}";
-  private final Gson gson = RestForwarderModule.buildRestGson(new EventGsonProvider().get());
+  private final Gson gson =
+      new ForwarderCommandsModule().buildCommandsGson(new EventGsonProvider().get());
   private CacheKeyJsonParser objectUnderTest;
 
   private PrivateInternals_DynamicMapImpl<CacheDef<?, ?>> cacheDefMap;
@@ -53,7 +55,7 @@ public class CacheKeyJsonParserTest {
     defineCache(Constants.GROUPS_BYINCLUDE, AccountGroup.UUID.class);
     defineCache(Constants.GROUPS_MEMBERS, AccountGroup.UUID.class);
 
-    objectUnderTest = new CacheKeyJsonParser(gson, cacheDefMap);
+    objectUnderTest = new CacheKeyJsonParser(cacheDefMap, gson);
   }
 
   private void defineCache(String cacheName, Class<?> keyClass) {
@@ -128,6 +130,7 @@ public class CacheKeyJsonParserTest {
     String json = gson.toJson(accountId);
     assertThat(accountId).isEqualTo(objectUnderTest.fromJson(Constants.ACCOUNTS, json));
     assertThat(accountId).isEqualTo(objectUnderTest.fromJson(Constants.GROUPS_BYMEMBER, json));
+    assertThat(accountId).isEqualTo(objectUnderTest.fromJson(Constants.TOKENS, json));
   }
 
   @Test
