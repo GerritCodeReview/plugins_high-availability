@@ -39,7 +39,10 @@ gerrit_plugin_tests(
     srcs = glob(["src/test/java/**/*.java"]),
     suite_srcs = glob(
         ["src/test/java/**/*.java"],
-        exclude = ["src/test/java/**/HighAvailabilityTestBase.java"],
+        exclude = [
+            "src/test/java/**/HighAvailabilityTestBase.java",
+            "src/test/java/**/testing/*.java",
+        ],
     ),
     javacopts = ["-Xep:DoNotMock:OFF"],
     resources = glob(["src/test/resources/**/*"]),
