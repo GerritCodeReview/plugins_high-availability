@@ -41,6 +41,30 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "1ba40449_7b52c3af",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/commands/CommandProcessor.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 32,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-21T10:07:52Z",
+      "side": 1,
+      "message": "Before, in case of an Exception we returned `CompletableFuture.completedFuture(false)`. The boolean was then sent back as a response via Jgroups. REST has a more involved response system with more details, i.e. a boolean is not enough. Thus, the exception is now being forwarded.",
+      "parentUuid": "e8a5b1c2_2b6ed677",
+      "range": {
+        "startLine": 32,
+        "startChar": 48,
+        "endLine": 32,
+        "endChar": 65
+      },
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "754d745e_0410b599",
@@ -58,6 +82,24 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "6788e8c5_dac71403",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/commands/CommandProcessorImpl.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 29,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-21T10:07:52Z",
+      "side": 1,
+      "message": "Not relevant for this change anymore",
+      "parentUuid": "754d745e_0410b599",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "3e38b99b_ebc516ab",
@@ -71,6 +113,24 @@
       "writtenOn": "2026-12-17T12:19:02Z",
       "side": 1,
       "message": "Why does CommandProcessorImpl need to get an additional dependency in the context of making REST based forwarding using the Commands layer?",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d2463708_0fe6e74d",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/commands/CommandProcessorImpl.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 68,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-21T10:07:52Z",
+      "side": 1,
+      "message": "Not relevant for this change anymore",
+      "parentUuid": "3e38b99b_ebc516ab",
       "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
@@ -112,6 +172,30 @@
       "side": 1,
       "message": "Actually the base version is buggy. CacheEntry assumes that the provided Object is the key. Jgroups however sent the JSON-serialized key, which doesn\u0027t match the actual cache key. Thus, this just would fail eviction.",
       "parentUuid": "b9c91c6b_a6c805c5",
+      "range": {
+        "startLine": 107,
+        "startChar": 0,
+        "endLine": 110,
+        "endChar": 80
+      },
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b746cfb5_2409e1a6",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/commands/CommandProcessorImpl.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 110,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-21T10:07:52Z",
+      "side": 1,
+      "message": "Acknowledged",
+      "parentUuid": "0ef05299_7d7067d4",
       "range": {
         "startLine": 107,
         "startChar": 0,
@@ -259,6 +343,30 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "48b53133_e0ae79a5",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/CacheRestApiServlet.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 45,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-21T10:07:52Z",
+      "side": 1,
+      "message": "Not relevant for this change anymore",
+      "parentUuid": "40782b89_74e24e46",
+      "range": {
+        "startLine": 45,
+        "startChar": 39,
+        "endLine": 45,
+        "endChar": 43
+      },
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "7ed1cea0_3e15dec7",
@@ -272,6 +380,24 @@
       "writtenOn": "2026-12-17T12:19:02Z",
       "side": 1,
       "message": "passing null here means potential NPE in the CommandProcessorImpl code. I guess that the test passes because the EvictCache branch is never reached from this test.",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "50fbbd8f_38a929f7",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/EventRestApiServletTest.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 109,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-21T10:07:52Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "7ed1cea0_3e15dec7",
       "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
