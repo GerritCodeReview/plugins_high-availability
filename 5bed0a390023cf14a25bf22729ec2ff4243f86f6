@@ -1,0 +1,107 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "453fa932_b0b18143",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/jgroups/JGroupsPayloadCompatibilityTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 141,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-21T11:52:02Z",
+      "side": 1,
+      "message": "Use multi-line strings for better formatting and improved readability. Here one example:\n```\nprivate static final String INDEX_CHANGE_UPDATE_JSON \u003d\n    \"\"\"\n    {\u0027projectName\u0027:\u0027test/project\u0027,\u0027id\u0027:1,\u0027batchMode\u0027:false,\u0027targetSha\u0027:\u0027%s\u0027,\\\n    \u0027metaSha\u0027:\u0027%s\u0027,\u0027type\u0027:\u0027INDEX_CHANGE_UPDATE\u0027,\u0027eventCreatedOn\u0027:1700000000123}\\\n    \"\"\".formatted(TARGET_SHA, META_SHA);\n```",
+      "range": {
+        "startLine": 102,
+        "startChar": 0,
+        "endLine": 141,
+        "endChar": 0
+      },
+      "revId": "5bed0a390023cf14a25bf22729ec2ff4243f86f6",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a9606fd0_b7fbb15e",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/jgroups/JGroupsPayloadCompatibilityTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 184,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-21T11:52:02Z",
+      "side": 1,
+      "message": "some tests use `assertSentMessage` and some use `assertSentMessageCreatedNow`. Is there a clear rule which one to use where? Can it be documented?",
+      "revId": "5bed0a390023cf14a25bf22729ec2ff4243f86f6",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9f7d918e_cd86c0a6",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/jgroups/JGroupsPayloadCompatibilityTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 363,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-21T11:52:02Z",
+      "side": 1,
+      "message": "replacing single with double quotes in this test is done in several places and, at least, this one seems redundant. This method calls the `receive` method at L366 which perform the single/double quotes replacement again at L399.",
+      "range": {
+        "startLine": 363,
+        "startChar": 64,
+        "endLine": 363,
+        "endChar": 83
+      },
+      "revId": "5bed0a390023cf14a25bf22729ec2ff4243f86f6",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "cf755942_cde494c5",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/RestPayloadCompatibilityTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 86,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-21T11:52:02Z",
+      "side": 1,
+      "message": "Some tests like deleting all changes for project, indexing account, etc... do not exist here. This is because those tests do not have request body, right? That should be acknowledged in a comment",
+      "revId": "5bed0a390023cf14a25bf22729ec2ff4243f86f6",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "8995bff8_39e19567",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/RestPayloadCompatibilityTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 308,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-21T11:52:02Z",
+      "side": 1,
+      "message": "This is a copy of the same method from the ForwardingContractTestBase",
+      "range": {
+        "startLine": 298,
+        "startChar": 0,
+        "endLine": 308,
+        "endChar": 21
+      },
+      "revId": "5bed0a390023cf14a25bf22729ec2ff4243f86f6",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    }
+  ]
+}
