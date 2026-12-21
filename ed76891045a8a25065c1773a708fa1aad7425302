@@ -241,6 +241,24 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "f62f8615_6918e367",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/AbstractRestApiServlet.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 29,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-21T11:41:13Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "cb5ddc6d_567b5249",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "5d782120_e9e83ce9",
@@ -254,6 +272,30 @@
       "writtenOn": "2026-12-17T12:19:02Z",
       "side": 1,
       "message": "The Method enum and the switch here are unnecessary indirection. doPost() and doDelete() already know which HTTP method is being handled — passing that knowledge as an enum to process() only to switch back to getPostCommand()/getDeleteCommand() adds a round-trip with no benefit. Consider implementing service(HttpServletRequest, HttpServletResponse) instead and replacing the two getPostCommand()/getDeleteCommand() methods with a single parseCommand(HttpServletRequest). The method dispatch would then live in the subclass implementations of parseCommand(), closer to where the command is actually constructed, and the Method enum and getEventType(Method) abstract method could be removed.",
+      "range": {
+        "startLine": 82,
+        "startChar": 0,
+        "endLine": 87,
+        "endChar": 40
+      },
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "83165383_cc485e04",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/AbstractRestApiServlet.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 87,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-21T11:41:13Z",
+      "side": 1,
+      "message": "Now `service()` is overridden. I have kept the method specific abstract methods, since the metric upste anyway needs to know about which method is being used and I don\u0027t want to rely on the implementers to update the metrics, which would be error prone.",
+      "parentUuid": "5d782120_e9e83ce9",
       "range": {
         "startLine": 82,
         "startChar": 0,
@@ -281,6 +323,24 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "c48740a8_c6f0d3d5",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/AbstractRestApiServlet.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 91,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-21T11:41:13Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "056ffe34_6e9d9071",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "526ee71f_07afbcf4",
@@ -298,6 +358,24 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "7250a4d3_47bb1283",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/AbstractRestApiServlet.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 101,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-21T11:41:13Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "526ee71f_07afbcf4",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "c98096a6_63e48b97",
@@ -311,6 +389,24 @@
       "writtenOn": "2026-12-17T12:19:02Z",
       "side": 1,
       "message": "It looks like metrics are not updated in on the success path in this method?",
+      "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "943020cb_70140ddd",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/AbstractRestApiServlet.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 108,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-21T11:41:13Z",
+      "side": 1,
+      "message": "They are updated by the CommandProcessor. We only need to update them here, when already the parsing of the command fails.",
+      "parentUuid": "c98096a6_63e48b97",
       "revId": "ed76891045a8a25065c1773a708fa1aad7425302",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
