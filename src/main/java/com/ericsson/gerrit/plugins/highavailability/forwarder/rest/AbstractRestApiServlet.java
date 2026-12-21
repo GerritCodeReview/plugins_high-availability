@@ -145,7 +145,7 @@ public abstract class AbstractRestApiServlet extends HttpServlet implements Rest
     if (Strings.isNullOrEmpty(eventCreatedOn)) {
       totalDuration = 0L;
     } else {
-      totalDuration = now.toEpochMilli() - Long.valueOf(eventCreatedOn);
+      totalDuration = now.toEpochMilli() - Long.parseLong(eventCreatedOn);
     }
     metrics.recordResult(success);
     metrics.recordTotalTime(totalDuration);
