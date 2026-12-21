@@ -1,0 +1,44 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b2b677a4_8d1a7ea9",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 3
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-21T12:48:33Z",
+      "side": 1,
+      "message": "Add a test for that?",
+      "range": {
+        "startLine": 14,
+        "startChar": 29,
+        "endLine": 15,
+        "endChar": 45
+      },
+      "revId": "3e4adf5c2d3bca1b669fa3ad1bce30ea248f1bba",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4e1207a9_98d4ee58",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/CacheRestApiServletTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 56,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-21T12:48:33Z",
+      "side": 1,
+      "message": "This test still uses a plain Gson object instead of @CommandGson",
+      "revId": "3e4adf5c2d3bca1b669fa3ad1bce30ea248f1bba",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    }
+  ]
+}
