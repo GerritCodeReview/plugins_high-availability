@@ -24,6 +24,30 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "df45f971_fe9e138a",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/jgroups/JGroupsPayloadCompatibilityTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 141,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-22T11:36:55Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "453fa932_b0b18143",
+      "range": {
+        "startLine": 102,
+        "startChar": 0,
+        "endLine": 141,
+        "endChar": 0
+      },
+      "revId": "5bed0a390023cf14a25bf22729ec2ff4243f86f6",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "a9606fd0_b7fbb15e",
@@ -37,6 +61,24 @@
       "writtenOn": "2026-12-21T11:52:02Z",
       "side": 1,
       "message": "some tests use `assertSentMessage` and some use `assertSentMessageCreatedNow`. Is there a clear rule which one to use where? Can it be documented?",
+      "revId": "5bed0a390023cf14a25bf22729ec2ff4243f86f6",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ff5e7487_16bba5e7",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/jgroups/JGroupsPayloadCompatibilityTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 184,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-22T11:36:55Z",
+      "side": 1,
+      "message": "That is because soemtimes the forwarder uses a timestamp it gets from an internal event and sometimes if no such event and/or timestamp is available the forwarder will use `Instant.now()` to create it. In the former case, we can inject a given timestamp, not so in the latter case making assertion more difficult.\n\nI have simplified the tests now at the cost of some accuracy, which should howver not matter much.",
+      "parentUuid": "a9606fd0_b7fbb15e",
       "revId": "5bed0a390023cf14a25bf22729ec2ff4243f86f6",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
@@ -64,6 +106,30 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "44385b7c_994ac392",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/jgroups/JGroupsPayloadCompatibilityTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 363,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-22T11:36:55Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "9f7d918e_cd86c0a6",
+      "range": {
+        "startLine": 363,
+        "startChar": 64,
+        "endLine": 363,
+        "endChar": 83
+      },
+      "revId": "5bed0a390023cf14a25bf22729ec2ff4243f86f6",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "cf755942_cde494c5",
@@ -81,6 +147,24 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "2df96166_b2b275d5",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/RestPayloadCompatibilityTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 86,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-22T11:36:55Z",
+      "side": 1,
+      "message": "True. On second thought though this test should also verify ID- and header format to ensure that the information conveyed can be parsed.",
+      "parentUuid": "cf755942_cde494c5",
+      "revId": "5bed0a390023cf14a25bf22729ec2ff4243f86f6",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "8995bff8_39e19567",
@@ -94,6 +178,30 @@
       "writtenOn": "2026-12-21T11:52:02Z",
       "side": 1,
       "message": "This is a copy of the same method from the ForwardingContractTestBase",
+      "range": {
+        "startLine": 298,
+        "startChar": 0,
+        "endLine": 308,
+        "endChar": 21
+      },
+      "revId": "5bed0a390023cf14a25bf22729ec2ff4243f86f6",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "0517cc96_92ca39fe",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/RestPayloadCompatibilityTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 308,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-22T11:36:55Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "8995bff8_39e19567",
       "range": {
         "startLine": 298,
         "startChar": 0,
