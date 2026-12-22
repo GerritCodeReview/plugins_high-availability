@@ -18,6 +18,24 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "4710cbd1_0679196d",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/Module.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 67,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-22T11:37:33Z",
+      "side": 1,
+      "message": "This is still the case, but happens in the `ForwarderModule`. Here we only install modules that are required in addition or as a shared base to the forwarder- and processor functionality. These are very specific to the transport mode and do not have an extension point and thus do not need a default implementation.",
+      "parentUuid": "bd6c4910_d01cd2f5",
+      "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "0159e541_887317b6",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-12-17T12:49:13Z",
       "side": 1,
       "message": "The `IndexListenerModule` is installed here and also in the `ProcessorModule` and both places are guarded by the exactly same condition.",
+      "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "8f5c051a_0b3a7cac",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/forwarder/ForwarderModule.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 61,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-22T11:37:33Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "0159e541_887317b6",
       "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
@@ -52,6 +88,24 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "752e8a46_cea7f4a4",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/processor/ProcessorModule.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 44,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-22T11:37:33Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "ffc84f89_dba975df",
+      "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "6ee3e6f4_808970f2",
@@ -65,6 +119,24 @@
       "writtenOn": "2026-12-17T12:49:13Z",
       "side": 1,
       "message": "Here (and in several other places) we have dependency from processor to forwarder package. This is exactly the kind of coupling this refactoring aims to fix. In this case, the Constants should proably move to a neutral/shared package.",
+      "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b67ece72_ea26ff8d",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/processor/rest/CacheKeyJsonParser.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 17,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-22T11:37:33Z",
+      "side": 1,
+      "message": "Done\n\nThere are still 2 occurrences that I found where a single Constant was shared between forwarder and processor:\n\nsrc/main/java/com/ericsson/gerrit/plugins/highavailability/processor/rest/AbstractRestApiServlet.java:import static com.ericsson.gerrit.plugins.highavailability.forwarder.rest.HttpSession.HEADER_EVENT_CREATED_ON;\n\nsrc/main/java/com/ericsson/gerrit/plugins/highavailability/processor/rest/IndexChangeRestApiServlet.java:import static com.ericsson.gerrit.plugins.highavailability.forwarder.rest.RestForwarder.ALL_CHANGES_FOR_PROJECT;\n\nIn those cases, I believe that is fine.",
+      "parentUuid": "6ee3e6f4_808970f2",
       "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
@@ -92,6 +164,30 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "e766dfba_050b089c",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/processor/rest/CacheKeyJsonParser.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 18,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-22T11:37:33Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "08344ea6_94877f92",
+      "range": {
+        "startLine": 18,
+        "startChar": 67,
+        "endLine": 18,
+        "endChar": 75
+      },
+      "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "f1eca288_30e7fb7d",
@@ -105,6 +201,24 @@
       "writtenOn": "2026-12-17T12:49:13Z",
       "side": 1,
       "message": "Seems like this change deletes RestGson, but here it is still imported",
+      "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "bbf57c90_31bc201c",
+        "filename": "src/main/java/com/ericsson/gerrit/plugins/highavailability/processor/rest/ChangeIndexEventParser.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 17,
+      "author": {
+        "id": 1065256
+      },
+      "writtenOn": "2026-12-22T11:37:33Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "f1eca288_30e7fb7d",
       "revId": "494b225d87b32d008928f6d1441d1593c4abfc0e",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
