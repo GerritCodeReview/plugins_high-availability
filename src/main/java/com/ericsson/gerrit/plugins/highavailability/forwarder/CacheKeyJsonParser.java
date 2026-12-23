@@ -47,11 +47,7 @@ public class CacheKeyJsonParser {
       case Constants.PROJECTS:
         return Project.nameKey(CharMatcher.is('\"').trimFrom(json.getAsString()));
       default:
-        try {
-          return gson.fromJson(json, getCacheKeyType(cacheName));
-        } catch (Exception e) {
-          return gson.fromJson(json, Object.class);
-        }
+        return gson.fromJson(json, getCacheKeyType(cacheName));
     }
   }
 

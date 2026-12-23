@@ -49,6 +49,7 @@ import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.IndexProj
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.PostEvent;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.commands.RemoveFromProjectList;
 import com.google.gerrit.entities.Account;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.testing.ForwardingContractTestBase;
 import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
@@ -127,7 +128,7 @@ public class MessageProcessorTest {
                 indexGroupHandler,
                 indexProjectHandler,
                 cacheEvictionHandler,
-                g -> new CacheKeyJsonParser(DynamicMap.emptyMap(), g),
+                g -> new CacheKeyJsonParser(ForwardingContractTestBase.cacheDefinitions(), g),
                 gson,
                 eventHandler,
                 projectListUpdateHandler,
@@ -190,13 +191,13 @@ public class MessageProcessorTest {
 
   @Test
   public void evictCache() throws CacheNotFoundException {
-    String CACHE = "foo";
-    int KEY = 100;
+    String CACHE = "my-plugin.integer-keyed";
+    int KEY = 5;
     String KEY_JSON = gson.toJson(KEY);
 
     EvictCache cmd = new EvictCache(CACHE, KEY_JSON, Instant.now());
     assertThat(processor.handle(new ObjectMessage(null, gson.toJson(cmd)))).isEqualTo(true);
-    CacheEntry e = CacheEntry.from(CACHE, gson.fromJson(KEY_JSON, Object.class));
+    CacheEntry e = CacheEntry.from(CACHE, KEY);
     verify(cacheEvictionHandler, times(1)).evict(e);
     verifyOtherHandlersNotUsed(cacheEvictionHandler);
   }

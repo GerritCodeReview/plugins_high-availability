@@ -283,13 +283,73 @@ public abstract class ForwardingContractTestBase {
     PrivateInternals_DynamicMapImpl<CacheDef<?, ?>> cacheDefs =
         (PrivateInternals_DynamicMapImpl<CacheDef<?, ?>>) DynamicMap.<CacheDef<?, ?>>emptyMap();
     for (CacheKeyCase cacheCase : CacheKeyCase.all()) {
-      CacheDef<?, ?> cacheDef = mock(CacheDef.class);
-      when(cacheDef.name()).thenReturn(cacheCase.name());
-      when(cacheDef.keyType()).thenAnswer(_ -> TypeLiteral.get(cacheCase.keyType()));
       RegistrationHandle unused =
-          cacheDefs.put(cacheCase.pluginName(), cacheCase.name(), Providers.of(cacheDef));
+          cacheDefs.put(
+              cacheCase.pluginName(),
+              cacheCase.name(),
+              Providers.of(new TestCacheDef<>(cacheCase.name(), cacheCase.keyType())));
     }
     return cacheDefs;
+  }
+
+  private static class TestCacheDef<K> implements CacheDef<K, Object> {
+    private final String name;
+    private final Class<K> keyClass;
+
+    TestCacheDef(String name, Class<?> keyClass) {
+      this.name = name;
+      this.keyClass = (Class<K>) keyClass;
+    }
+
+    @Override
+    public String name() {
+      return name;
+    }
+
+    @Override
+    public String configKey() {
+      return name;
+    }
+
+    @Override
+    public TypeLiteral<K> keyType() {
+      return TypeLiteral.get(keyClass);
+    }
+
+    @Override
+    public TypeLiteral<Object> valueType() {
+      return new TypeLiteral<>() {};
+    }
+
+    @Override
+    public long maximumWeight() {
+      return 0;
+    }
+
+    @Override
+    public java.time.Duration expireAfterWrite() {
+      return null;
+    }
+
+    @Override
+    public java.time.Duration expireFromMemoryAfterAccess() {
+      return null;
+    }
+
+    @Override
+    public java.time.Duration refreshAfterWrite() {
+      return null;
+    }
+
+    @Override
+    public com.google.common.cache.Weigher<K, Object> weigher() {
+      return null;
+    }
+
+    @Override
+    public com.google.common.cache.CacheLoader<K, Object> loader() {
+      return null;
+    }
   }
 
   private static CompletableFuture<Boolean> done() {
