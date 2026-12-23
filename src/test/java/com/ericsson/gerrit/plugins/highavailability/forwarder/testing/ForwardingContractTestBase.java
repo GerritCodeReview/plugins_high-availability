@@ -39,13 +39,9 @@ import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
 import com.google.gerrit.extensions.registration.DynamicMap;
-import com.google.gerrit.extensions.registration.PrivateInternals_DynamicMapImpl;
-import com.google.gerrit.extensions.registration.RegistrationHandle;
 import com.google.gerrit.server.cache.CacheDef;
 import com.google.gerrit.server.events.Event;
 import com.google.gerrit.server.events.ProjectCreatedEvent;
-import com.google.inject.TypeLiteral;
-import com.google.inject.util.Providers;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -278,18 +274,8 @@ public abstract class ForwardingContractTestBase {
   }
 
   /** The servlet finds the type of a cache key in the definition of the cache. */
-  @SuppressWarnings("unchecked")
   public static DynamicMap<CacheDef<?, ?>> cacheDefinitions() {
-    PrivateInternals_DynamicMapImpl<CacheDef<?, ?>> cacheDefs =
-        (PrivateInternals_DynamicMapImpl<CacheDef<?, ?>>) DynamicMap.<CacheDef<?, ?>>emptyMap();
-    for (CacheKeyCase cacheCase : CacheKeyCase.all()) {
-      CacheDef<?, ?> cacheDef = mock(CacheDef.class);
-      when(cacheDef.name()).thenReturn(cacheCase.name());
-      when(cacheDef.keyType()).thenAnswer(_ -> TypeLiteral.get(cacheCase.keyType()));
-      RegistrationHandle unused =
-          cacheDefs.put(cacheCase.pluginName(), cacheCase.name(), Providers.of(cacheDef));
-    }
-    return cacheDefs;
+    return CacheKeyCase.buildCacheDefinitions();
   }
 
   private static CompletableFuture<Boolean> done() {

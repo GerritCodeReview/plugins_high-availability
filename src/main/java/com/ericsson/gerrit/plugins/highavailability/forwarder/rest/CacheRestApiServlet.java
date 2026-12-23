@@ -63,7 +63,7 @@ class CacheRestApiServlet extends AbstractRestApiServlet {
           CacheEntry.from(cacheName, cacheKeyParser.fromJson(cacheName, json)));
       rsp.setStatus(SC_NO_CONTENT);
       return true;
-    } catch (CacheNotFoundException e) {
+    } catch (CacheNotFoundException | IllegalStateException e) {
       log.atSevere().log("Failed to process eviction request: %s", e.getMessage());
       sendError(rsp, SC_BAD_REQUEST, e.getMessage());
     } catch (IOException e) {
