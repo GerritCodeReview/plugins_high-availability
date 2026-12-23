@@ -1,6 +1,23 @@
 {
   "comments": [
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "a95580f4_eca12edb",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 1006192
+      },
+      "writtenOn": "2026-12-23T16:00:18Z",
+      "side": 1,
+      "message": "I agree that the fallback no longer makes sense; we also removed it from multi-site. Thanks for applying the fix to the high-availability plugin as well.",
+      "revId": "5803418947ce1da71e704fb2c5ce39ad2f5c60c5",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "682398bb_81bbf8e3",
