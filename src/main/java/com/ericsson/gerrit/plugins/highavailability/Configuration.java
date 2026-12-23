@@ -26,6 +26,7 @@ import com.google.common.flogger.FluentLogger;
 import com.google.gerrit.common.Nullable;
 import com.google.gerrit.extensions.annotations.PluginName;
 import com.google.gerrit.server.config.ConfigUtil;
+import com.google.gerrit.server.config.GerritIsReplica;
 import com.google.gerrit.server.config.SitePaths;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
@@ -85,14 +86,24 @@ public record Configuration(
   }
 
   @Inject
-  Configuration(SitePaths sitePaths, @PluginName String pluginName) {
-    this(loadConfig(sitePaths, pluginName + ".config"), sitePaths, pluginName);
+  Configuration(
+      SitePaths sitePaths, @PluginName String pluginName, @GerritIsReplica boolean isReplica) {
+    this(loadConfig(sitePaths, pluginName + ".config"), sitePaths, pluginName, isReplica);
+  }
+
+  Configuration(SitePaths sitePaths, String pluginName) {
+    this(sitePaths, pluginName, false);
   }
 
   @VisibleForTesting
   public Configuration(Config cfg, SitePaths site, String pluginName) {
+    this(cfg, site, pluginName, false);
+  }
+
+  @VisibleForTesting
+  public Configuration(Config cfg, SitePaths site, String pluginName, boolean isReplica) {
     this(
-        new Main(site, cfg),
+        new Main(site, cfg, isReplica),
         new IndexSync(cfg),
         new PeerInfo(cfg),
         new PeerInfoStatic(cfg),
@@ -117,12 +128,12 @@ public record Configuration(
 
     static final String DEFAULT_SHARED_DIRECTORY = "shared";
 
-    Main(SitePaths site, Config cfg) {
+    Main(SitePaths site, Config cfg, boolean isReplica) {
       this(
           cfg.getEnum(MAIN_SECTION, null, "transport", Transport.HTTP),
           resolveSharedDirectory(site, cfg),
-          cfg.getBoolean(MAIN_SECTION, null, FORWARDER_KEY, true),
-          cfg.getBoolean(MAIN_SECTION, null, RECEIVER_KEY, true));
+          !isReplica && cfg.getBoolean(MAIN_SECTION, null, FORWARDER_KEY, true),
+          isReplica || cfg.getBoolean(MAIN_SECTION, null, RECEIVER_KEY, true));
     }
 
     private static Path resolveSharedDirectory(SitePaths site, Config cfg) {

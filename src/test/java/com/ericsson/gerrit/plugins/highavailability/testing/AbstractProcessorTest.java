@@ -19,7 +19,6 @@ import static org.mockito.Mockito.RETURNS_DEFAULTS;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.payload.cache.CacheKeyJsonParser;
 import com.ericsson.gerrit.plugins.highavailability.payload.commands.CommandsModule;
@@ -84,9 +83,8 @@ public abstract class AbstractProcessorTest {
             cacheEvictionHandlerMock,
             eventHandlerMock,
             projectListUpdateHandlerMock);
-    when(metricsRegistryMock.get(any())).thenReturn(metrics);
-
-    // Subclasses exercise different handlers, so these shared defaults may be unused.
+    // Subclasses exercise different handlers or skip processing, so shared defaults may be unused.
+    lenient().when(metricsRegistryMock.get(any())).thenReturn(metrics);
     lenient().when(indexAccountHandlerMock.index(any())).thenReturn(done());
     lenient().when(indexChangeHandlerMock.index(any(), any(), any())).thenReturn(done());
     lenient().when(indexChangeHandlerMock.delete(any(), any())).thenReturn(done());
@@ -95,18 +93,21 @@ public abstract class AbstractProcessorTest {
     lenient().when(indexGroupHandlerMock.index(any())).thenReturn(done());
     lenient().when(indexProjectHandlerMock.index(any())).thenReturn(done());
 
-    processor =
-        new CommandProcessorImpl(
-            indexChangeHandlerMock,
-            indexBatchChangeHandlerMock,
-            indexAccountHandlerMock,
-            indexGroupHandlerMock,
-            indexProjectHandlerMock,
-            cacheEvictionHandlerMock,
-            cacheKeyJsonParser,
-            eventHandlerMock,
-            projectListUpdateHandlerMock,
-            metricsRegistryMock);
+    processor = createProcessor();
+  }
+
+  protected CommandProcessor createProcessor() {
+    return new CommandProcessorImpl(
+        indexChangeHandlerMock,
+        indexBatchChangeHandlerMock,
+        indexAccountHandlerMock,
+        indexGroupHandlerMock,
+        indexProjectHandlerMock,
+        cacheEvictionHandlerMock,
+        cacheKeyJsonParser,
+        eventHandlerMock,
+        projectListUpdateHandlerMock,
+        metricsRegistryMock);
   }
 
   @SuppressWarnings("unchecked")

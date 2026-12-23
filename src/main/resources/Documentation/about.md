@@ -50,6 +50,65 @@ connected to.
 The built-in Gerrit H2 based web session cache is replaced with a file based
 implementation that is shared amongst the instances.
 
+## Read-only Gerrit replicas
+
+@PLUGIN@ can run on a native read-only Gerrit replica, identified by Gerrit's
+replica role (for example, `container.replica = true` in `gerrit.config` or
+starting the daemon with `--replica`). This is different from the passive HA
+site described below: a native replica does not provide primary Gerrit features.
+
+The plugin automatically runs receive-only on a replica, overriding
+`main.forwarder` and `main.receiver`. It processes these incoming operations:
+
+* Group indexing.
+* Cache eviction and project-list updates.
+
+Replicas receive these supported operations regardless of `index.synchronize`
+and `cache.synchronize`; these settings do not disable replica command handling.
+
+Account, change and project indexing, forwarded event dispatch and change-index
+synchronization are not installed. Outgoing HA listeners and forwarders are not
+installed either. Necessary receive acknowledgements and JGroups discovery and
+membership traffic still occur.
+
+Replicas retain the configured health check and HTTP instance-identification
+filter. The plugin does not install shared web sessions, file-based locking or
+their cleanup services: these primary/UI/write-side features are not active on
+headless read-only replicas. The plugin's shared-ref-db startup and
+project-deletion cleanup are also omitted. Incoming
+replica processing does not require the plugin's shared directory or
+`cache.threads = 0`. Any separately installed database validation module remains
+an administrator-managed deployment choice.
+
+### Forwarding to replicas
+
+Existing senders can send operations that a replica cannot execute. To avoid
+forwarding failures and retries for this normal mixed-node traffic, replicas
+acknowledge unsupported commands as intentionally skipped: HTTP returns 204
+and JGroups returns true. An acknowledgement therefore
+does not imply that indexing or event dispatch occurred on the replica.
+
+HTTP skip routes acknowledge requests on known unsupported-command route shapes
+without validating their methods or payloads, including malformed payloads.
+These routes do not execute operations. Supported operations retain normal
+validation, method checks and failures. Unknown paths remain errors, and the
+change-query/index-sync endpoint is not served. JGroups still deserializes
+commands and rejects malformed messages.
+
+Intentional skips increment the corresponding
+`forwarded_<event-type>_event_handler/skipped` metric and are logged at debug
+level. They do not increment executed-operation success or failure counters.
+Skip accounting lives alongside the other processing metrics and is not
+specific to replicas. HTTP skip routes select the operation type from their
+route metadata without validating requests. Sender-side operation-capability
+filtering is not provided in this version.
+
+For HTTP static peers, configure the replica as a receiver, not a forwarder, on
+its primary peers. No outgoing HTTP client credentials or static peer list are
+needed on the replica itself. With HTTP JGroups-based discovery, configure the
+replica's discovery URL; it advertises its effective receive-only role. JGroups
+transport replicas still need the normal cluster/protocol-stack configuration.
+
 ## Active/passive setup
 
 Prerequisites:

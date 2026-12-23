@@ -20,6 +20,7 @@ import com.ericsson.gerrit.plugins.highavailability.lock.FileBasedLockManager;
 import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfoModule;
 import com.ericsson.gerrit.plugins.highavailability.peers.jgroups.JChannelProviderModule;
 import com.ericsson.gerrit.plugins.highavailability.processor.ProcessorModule;
+import com.ericsson.gerrit.plugins.highavailability.processor.ReplicaProcessorModule;
 import com.ericsson.gerrit.plugins.highavailability.processor.jgroups.JGroupsProcessorModule;
 import com.gerritforge.gerrit.globalrefdb.validation.ProjectDeletedSharedDbCleanup;
 import com.google.common.annotations.VisibleForTesting;
@@ -27,6 +28,7 @@ import com.google.common.flogger.FluentLogger;
 import com.google.gerrit.extensions.events.ProjectDeletedListener;
 import com.google.gerrit.extensions.registration.DynamicSet;
 import com.google.gerrit.lifecycle.LifecycleModule;
+import com.google.gerrit.server.config.GerritIsReplica;
 import com.google.gerrit.server.config.GerritServerConfig;
 import com.google.inject.Inject;
 import com.google.inject.Provides;
@@ -41,17 +43,35 @@ class Module extends LifecycleModule {
   private static final FluentLogger log = FluentLogger.forEnclosingClass();
   private final Configuration config;
   private final Config gerritConfig;
+  private final boolean isReplica;
 
   @Inject
-  Module(Configuration config, @GerritServerConfig Config gerritConfig) {
+  Module(
+      Configuration config,
+      @GerritServerConfig Config gerritConfig,
+      @GerritIsReplica boolean isReplica) {
     this.config = config;
     this.gerritConfig = gerritConfig;
+    this.isReplica = isReplica;
+  }
+
+  @VisibleForTesting
+  Module(Configuration config, Config gerritConfig) {
+    this(config, gerritConfig, false);
   }
 
   @Override
   protected void configure() {
-    validateCacheConfiguration();
     install(new EnvModule());
+    if (isReplica) {
+      configureReplica();
+    } else {
+      configurePrimary();
+    }
+  }
+
+  private void configurePrimary() {
+    validateCacheConfiguration();
     install(new FileBasedLockManager.Module());
 
     if (config.main().isForwarder()) {
@@ -83,6 +103,24 @@ class Module extends LifecycleModule {
       listener().to(PluginStartup.class);
       DynamicSet.bind(binder(), ProjectDeletedListener.class)
           .to(ProjectDeletedSharedDbCleanup.class);
+    }
+  }
+
+  private void configureReplica() {
+    install(new ReplicaProcessorModule());
+    switch (config.main().transport()) {
+      case HTTP -> {
+        if (config.peerInfo().strategy() == Configuration.PeerInfoStrategy.JGROUPS) {
+          install(new PeerInfoModule(config.peerInfo().strategy(), true));
+        }
+      }
+      case JGROUPS -> {
+        install(new JChannelProviderModule());
+        install(new JGroupsProcessorModule(config));
+      }
+      case PROVIDED -> {
+        // Additional transports are installed by the providing plugin.
+      }
     }
   }
 

@@ -24,9 +24,15 @@ import java.util.Set;
 public class PeerInfoModule extends LifecycleModule {
 
   private final Configuration.PeerInfoStrategy strategy;
+  private final boolean discoveryOnly;
 
   public PeerInfoModule(Configuration.PeerInfoStrategy strategy) {
+    this(strategy, false);
+  }
+
+  public PeerInfoModule(Configuration.PeerInfoStrategy strategy, boolean discoveryOnly) {
     this.strategy = strategy;
+    this.discoveryOnly = discoveryOnly;
   }
 
   @Override
@@ -38,7 +44,7 @@ public class PeerInfoModule extends LifecycleModule {
       case JGROUPS:
         bind(new TypeLiteral<Set<PeerInfo>>() {}).toProvider(JGroupsPeerInfoProvider.class);
         listener().to(JGroupsPeerInfoProvider.class);
-        install(new JChannelProviderModule());
+        install(new JChannelProviderModule(discoveryOnly));
         break;
       default:
         throw new IllegalArgumentException("Unsupported peer info strategy: " + strategy);

@@ -20,10 +20,24 @@ import org.jgroups.JChannel;
 import org.jgroups.blocks.MessageDispatcher;
 
 public class JChannelProviderModule extends LifecycleModule {
+  private final boolean discoveryOnly;
+
+  public JChannelProviderModule() {
+    this(false);
+  }
+
+  public JChannelProviderModule(boolean discoveryOnly) {
+    this.discoveryOnly = discoveryOnly;
+  }
+
   @Override
   protected void configure() {
-    bind(MessageDispatcher.class).toProvider(MessageDispatcherProvider.class).in(Scopes.SINGLETON);
-    listener().to(OnStartStop.class);
+    if (!discoveryOnly) {
+      bind(MessageDispatcher.class)
+          .toProvider(MessageDispatcherProvider.class)
+          .in(Scopes.SINGLETON);
+      listener().to(OnStartStop.class);
+    }
     bind(JChannel.class).toProvider(JChannelProvider.class);
   }
 }

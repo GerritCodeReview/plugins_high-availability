@@ -36,19 +36,16 @@ import com.ericsson.gerrit.plugins.highavailability.processor.handlers.index.For
 import com.ericsson.gerrit.plugins.highavailability.processor.handlers.index.ForwardedIndexGroupHandler;
 import com.ericsson.gerrit.plugins.highavailability.processor.handlers.index.ForwardedIndexProjectHandler;
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.flogger.FluentLogger;
 import com.google.gerrit.entities.Account;
 import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Change;
 import com.google.gerrit.entities.Project;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
-import java.time.Instant;
 import java.util.concurrent.CompletableFuture;
 
 @Singleton
-public class CommandProcessorImpl implements CommandProcessor {
-  private static final FluentLogger log = FluentLogger.forEnclosingClass();
+public class CommandProcessorImpl extends AbstractCommandProcessor {
 
   private final ForwardedIndexChangeHandler indexChangeHandler;
   private final ForwardedIndexBatchChangeHandler indexBatchChangeHandler;
@@ -59,7 +56,6 @@ public class CommandProcessorImpl implements CommandProcessor {
   private final CacheKeyJsonParser cacheKeyJsonParser;
   private final ForwardedEventHandler eventHandler;
   private final ForwardedProjectListUpdateHandler projectListUpdateHandler;
-  private final ProcessorMetricsRegistry metricRegistry;
 
   @Inject
   @VisibleForTesting
@@ -74,6 +70,7 @@ public class CommandProcessorImpl implements CommandProcessor {
       ForwardedEventHandler eventHandler,
       ForwardedProjectListUpdateHandler projectListUpdateHandler,
       ProcessorMetricsRegistry metricRegistry) {
+    super(metricRegistry);
     this.indexChangeHandler = indexChangeHandler;
     this.indexBatchChangeHandler = indexBatchChangeHandler;
     this.indexAccountHandler = indexAccountHandler;
@@ -83,73 +80,51 @@ public class CommandProcessorImpl implements CommandProcessor {
     this.cacheKeyJsonParser = cacheKeyJsonParser;
     this.eventHandler = eventHandler;
     this.projectListUpdateHandler = projectListUpdateHandler;
-    this.metricRegistry = metricRegistry;
   }
 
   @Override
-  public CompletableFuture<Boolean> handle(Command cmd) throws Exception {
-    ProcessorMetrics metrics = metricRegistry.get(cmd.type);
-    Instant startTime = Instant.now();
-
-    CompletableFuture<Boolean> result;
-    try {
-      result =
-          switch (cmd) {
-            case IndexChange.Delete delete ->
-                indexChangeHandler.delete(
-                    Project.nameKey(delete.getProjectName()), Change.id(delete.getChangeId()));
-            case IndexChange.BatchUpdate batchUpdate ->
-                indexBatchChangeHandler.index(
-                    Project.nameKey(batchUpdate.getProjectName()),
-                    Change.id(batchUpdate.getChangeId()),
-                    toChangeIndexEvent(batchUpdate));
-            case IndexChange.Update update ->
-                indexChangeHandler.index(
-                    Project.nameKey(update.getProjectName()),
-                    Change.id(update.getChangeId()),
-                    toChangeIndexEvent(update));
-            case IndexAccount indexAccount ->
-                indexAccountHandler.index(Account.id(indexAccount.getId()));
-            case EvictCache evictCache -> {
-              cacheEvictionHandler.evict(
-                  CacheEntry.from(
-                      evictCache.getCacheName(),
-                      cacheKeyJsonParser.fromJson(
-                          evictCache.getCacheName(), evictCache.getKeyJson())));
-              yield CompletableFuture.completedFuture(true);
-            }
-            case PostEvent postEvent -> {
-              eventHandler.dispatch(postEvent.getEvent());
-              yield CompletableFuture.completedFuture(true);
-            }
-            case AddToProjectList addToProjectList -> {
-              projectListUpdateHandler.update(addToProjectList.getProjectName(), false);
-              yield CompletableFuture.completedFuture(true);
-            }
-            case RemoveFromProjectList removeFromProjectList -> {
-              projectListUpdateHandler.update(removeFromProjectList.getProjectName(), true);
-              yield CompletableFuture.completedFuture(true);
-            }
-            case IndexProject indexProject ->
-                indexProjectHandler.index(Project.nameKey(indexProject.getProjectName()));
-            case IndexGroup indexGroup ->
-                indexGroupHandler.index(AccountGroup.uuid(indexGroup.getUuid()));
-            case DeleteAllProjectChangesFromIndex deleteAll ->
-                indexChangeHandler.deleteAllForProject(Project.nameKey(deleteAll.getProjectName()));
-          };
-    } catch (Exception e) {
-      log.atSevere().withCause(e).log("Error processing command %s", cmd);
-      metrics.record(cmd.eventCreatedOn, startTime, false);
-      throw e;
-    }
-
-    return result.whenComplete(
-        (success, ex) -> {
-          if (ex != null) {
-            log.atSevere().withCause(ex).log("Error processing command %s", cmd);
-          }
-          metrics.record(cmd.eventCreatedOn, startTime, ex == null && Boolean.TRUE.equals(success));
-        });
+  protected CompletableFuture<Boolean> process(Command cmd) throws Exception {
+    return switch (cmd) {
+      case IndexChange.Delete delete ->
+          indexChangeHandler.delete(
+              Project.nameKey(delete.getProjectName()), Change.id(delete.getChangeId()));
+      case IndexChange.BatchUpdate batchUpdate ->
+          indexBatchChangeHandler.index(
+              Project.nameKey(batchUpdate.getProjectName()),
+              Change.id(batchUpdate.getChangeId()),
+              toChangeIndexEvent(batchUpdate));
+      case IndexChange.Update update ->
+          indexChangeHandler.index(
+              Project.nameKey(update.getProjectName()),
+              Change.id(update.getChangeId()),
+              toChangeIndexEvent(update));
+      case IndexAccount indexAccount -> indexAccountHandler.index(Account.id(indexAccount.getId()));
+      case EvictCache evictCache -> {
+        cacheEvictionHandler.evict(
+            CacheEntry.from(
+                evictCache.getCacheName(),
+                cacheKeyJsonParser.fromJson(evictCache.getCacheName(), evictCache.getKeyJson())));
+        yield CompletableFuture.completedFuture(true);
+      }
+      case PostEvent postEvent -> {
+        eventHandler.dispatch(postEvent.getEvent());
+        yield CompletableFuture.completedFuture(true);
+      }
+      case AddToProjectList addToProjectList -> {
+        projectListUpdateHandler.update(addToProjectList.getProjectName(), false);
+        yield CompletableFuture.completedFuture(true);
+      }
+      case RemoveFromProjectList removeFromProjectList -> {
+        projectListUpdateHandler.update(removeFromProjectList.getProjectName(), true);
+        yield CompletableFuture.completedFuture(true);
+      }
+      case IndexProject indexProject ->
+          indexProjectHandler.index(Project.nameKey(indexProject.getProjectName()));
+      case IndexGroup indexGroup ->
+          indexGroupHandler.index(AccountGroup.uuid(indexGroup.getUuid()));
+      case DeleteAllProjectChangesFromIndex deleteAll ->
+          indexChangeHandler.deleteAllForProject(Project.nameKey(deleteAll.getProjectName()));
+    };
   }
 
   private static ChangeIndexEvent toChangeIndexEvent(IndexChange cmd) {

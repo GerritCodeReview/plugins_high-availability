@@ -86,7 +86,8 @@ implementation.
     or Gerrit server. For example, if $SITE_PATH is "/gerrit/root" and
     sharedDirectory is given as "shared/dir" then the real path of the shared
     directory is "/gerrit/root/shared/dir". When not specified, the default
-    is "shared".
+    is "shared". Native read-only replicas do not require this directory for
+    incoming processing; see [read-only replicas](about.md).
 
 ```main.transport```
 :   Message transport layer. Could be: `http`, `jgroups` or `provided`.
@@ -96,11 +97,12 @@ implementation.
 
 ```main.forwarder```
 :   Whether this instance should forward commands to other instances. Defaults
-    to `true`.
+    to `true`. Forced to `false` on native read-only Gerrit replicas.
 
 ```main.receiver```
 :   Whether this instance should process commands from other instances. Defaults
-    to `true`.
+    to `true`. Forced to `true` on native read-only Gerrit replicas, even when
+    explicitly configured as `false`.
 
 **Note:** For projects and groups reindexing, [scheduled indexer](https://gerrit-review.googlesource.com/Documentation/config-gerrit.html#scheduledIndexer) can be enabled with specific configurations.
 Example configurations:
@@ -126,7 +128,8 @@ Admins are advised to restrict access to the REST endpoints exposed by this plug
 ```indexSync.enabled```
 :   When indexSync is enabled, the primary servers will synchronize indexes with the intention to
     self-heal any missed reindexing event.
-    When not specified, the default is `false`.
+    When not specified, the default is `false`. Ignored on native read-only
+    replicas, which do not serve the change-query/index-sync endpoint.
 
 ```indexSync.delay```
 :   If enabled, index sync will start running after this initial delay.
@@ -304,11 +307,13 @@ calls by specifying the following fields:
 
 ```cache.synchronize```
 :   Whether to synchronize cache evictions.
-    Requires `cache.threads = 0` in `gerrit.config` on each instance so that
+    Requires `cache.threads = 0` in `gerrit.config` on non-replica instances so that
     cache removal listeners run on the invalidating thread and can identify
     forwarded evictions. Otherwise, received evictions may be forwarded again.
-    The plugin will not start if this requirement is not met.
-    Defaults to true.
+    The plugin will not start if this requirement is not met. Native read-only
+    replicas have no outgoing cache listeners and do not require this setting.
+    Defaults to true. This option does not disable incoming cache evictions or
+    project-list updates on native read-only replicas.
 
 ```cache.pattern```
 :   Pattern to match names of custom caches for which evictions should be
@@ -325,11 +330,14 @@ calls by specifying the following fields:
 
 ```event.synchronize```
 :   Whether to synchronize stream events.
-    Defaults to true.
+    Defaults to true. Ignored on native read-only replicas; incoming forwarded
+    events are acknowledged as intentional skips without dispatching them.
 
 ```index.synchronize```
 :   Whether to synchronize secondary indexes.
-    Defaults to true.
+    Defaults to true. On native read-only replicas, incoming group indexing is
+    supported regardless of this setting; account, change and project indexing
+    are acknowledged as skips.
 
 ```index.synchronizeForced```
 :   Whether to synchronize forced index events. E.g. on-line reindex
@@ -372,7 +380,9 @@ that the plugin will keep retrying to forward a message for one hour.
 
 ```websession.synchronize```
 :   Whether to synchronize web sessions.
-    Defaults to true.
+    Defaults to true. Ignored on native read-only replicas, where the plugin
+    does not install shared web sessions; the primary/UI session-sharing
+    functionality is not active.
 
 ```websession.cleanupInterval```
 :   Frequency for deleting expired web sessions. Values should use common time

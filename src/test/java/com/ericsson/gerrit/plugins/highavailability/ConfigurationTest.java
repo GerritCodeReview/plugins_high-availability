@@ -65,10 +65,13 @@ import com.ericsson.gerrit.plugins.highavailability.Configuration.PeerInfoStrate
 import com.ericsson.gerrit.plugins.highavailability.peers.PeerInfo;
 import com.ericsson.gerrit.plugins.highavailability.processor.ConfigurableAllowedEventListeners;
 import com.google.common.collect.ImmutableList;
+import com.google.gerrit.extensions.annotations.PluginName;
+import com.google.gerrit.server.config.GerritIsReplica;
 import com.google.gerrit.server.config.PluginConfigFactory;
 import com.google.gerrit.server.config.SitePaths;
 import com.google.gerrit.server.events.Event;
 import com.google.gerrit.server.events.EventListener;
+import com.google.inject.Guice;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -112,6 +115,24 @@ public class ConfigurationTest {
 
   private Configuration getConfiguration() {
     return new Configuration(globalPluginConfig, sitePaths, ValidationModule.PLUGIN_NAME);
+  }
+
+  @Test
+  public void replicaConfigurationForcesReceiveOnlyRole() {
+    Configuration configuration =
+        Guice.createInjector(
+                binder -> {
+                  binder.bind(SitePaths.class).toInstance(sitePaths);
+                  binder
+                      .bind(String.class)
+                      .annotatedWith(PluginName.class)
+                      .toInstance(ValidationModule.PLUGIN_NAME);
+                  binder.bind(Boolean.class).annotatedWith(GerritIsReplica.class).toInstance(true);
+                })
+            .getInstance(Configuration.class);
+
+    assertThat(configuration.main().isForwarder()).isFalse();
+    assertThat(configuration.main().isReceiver()).isTrue();
   }
 
   @Test

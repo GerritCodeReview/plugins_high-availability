@@ -27,6 +27,7 @@ import java.time.Instant;
 import java.util.concurrent.TimeUnit;
 
 public class ProcessorMetrics {
+  private final Counter0 skippedCounterMetric;
   private final Timer0 processingTimeMetric;
   private final Timer0 totalTimeMetric;
   private final Counter0 failureCounterMetric;
@@ -38,6 +39,12 @@ public class ProcessorMetrics {
 
   @AssistedInject
   public ProcessorMetrics(MetricMaker metricMaker, @Assisted EventType eventType) {
+    this.skippedCounterMetric =
+        metricMaker.newCounter(
+            String.format("forwarded_%s_event_handler/skipped", eventType),
+            new Description(String.format("%s commands intentionally skipped", eventType))
+                .setCumulative()
+                .setRate());
     this.processingTimeMetric =
         metricMaker.newTimer(
             String.format("forwarded_%s_event_handler/time_processing", eventType),
@@ -66,6 +73,10 @@ public class ProcessorMetrics {
             new Description(String.format("%s events forwarding success count", eventType))
                 .setCumulative()
                 .setRate());
+  }
+
+  public void recordSkipped() {
+    skippedCounterMetric.increment();
   }
 
   public void recordResult(boolean isSuccessful) {
