@@ -54,6 +54,7 @@ public class CacheKeyJsonParserTest {
     defineCache(Constants.GROUPS, AccountGroup.Id.class);
     defineCache(Constants.GROUPS_BYINCLUDE, AccountGroup.UUID.class);
     defineCache(Constants.GROUPS_MEMBERS, AccountGroup.UUID.class);
+    defineCache("string-keyed-cache", String.class);
 
     objectUnderTest = new CacheKeyJsonParser(cacheDefMap, gson);
   }
