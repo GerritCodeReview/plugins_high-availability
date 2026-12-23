@@ -128,6 +128,30 @@
       },
       "revId": "5803418947ce1da71e704fb2c5ce39ad2f5c60c5",
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a72440f0_0b72a2ca",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/CacheRestApiServletTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 160,
+      "author": {
+        "id": 1006192
+      },
+      "writtenOn": "2026-12-23T19:16:54Z",
+      "side": 1,
+      "message": "Actually, we forgot to apply the same concept to the high-availability plugin when we did the fix on multi-site.",
+      "parentUuid": "facdecc0_5296a9eb",
+      "range": {
+        "startLine": 159,
+        "startChar": 12,
+        "endLine": 160,
+        "endChar": 48
+      },
+      "revId": "5803418947ce1da71e704fb2c5ce39ad2f5c60c5",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     }
   ]
 }
