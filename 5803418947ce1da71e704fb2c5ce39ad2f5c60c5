@@ -41,6 +41,30 @@
       "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "d0e17915_7cb80641",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/jgroups/MessageProcessorTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 194,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-23T16:45:40Z",
+      "side": 1,
+      "message": "No this wasn\u0027t necessary. It was done because we have exactly that entry (\"my-plugin.integer-keyed\", 5) in the CacheKeyCase.all(). But we can keep the KEY to 100. The cache name had to be changed to be one of the registered cache names.",
+      "parentUuid": "682398bb_81bbf8e3",
+      "range": {
+        "startLine": 193,
+        "startChar": 0,
+        "endLine": 194,
+        "endChar": 16
+      },
+      "revId": "5803418947ce1da71e704fb2c5ce39ad2f5c60c5",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "96a305cc_5b9d176c",
@@ -54,6 +78,30 @@
       "writtenOn": "2026-12-23T15:59:40Z",
       "side": 1,
       "message": "You have also changed the mocks definition for `GROUPS_BYMEMBER`: is that intentional?",
+      "range": {
+        "startLine": 159,
+        "startChar": 12,
+        "endLine": 160,
+        "endChar": 48
+      },
+      "revId": "5803418947ce1da71e704fb2c5ce39ad2f5c60c5",
+      "serverId": "173816e5-2b9a-37c3-8a2e-48639d4f1153"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "facdecc0_5296a9eb",
+        "filename": "src/test/java/com/ericsson/gerrit/plugins/highavailability/forwarder/rest/CacheRestApiServletTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 160,
+      "author": {
+        "id": 1003873
+      },
+      "writtenOn": "2026-12-23T16:45:40Z",
+      "side": 1,
+      "message": "No, this was by mistake.",
+      "parentUuid": "96a305cc_5b9d176c",
       "range": {
         "startLine": 159,
         "startChar": 12,
