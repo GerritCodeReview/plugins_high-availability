@@ -23,12 +23,11 @@ import static org.mockito.Mockito.when;
 
 import com.ericsson.gerrit.plugins.highavailability.cache.Constants;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheKeyJsonParser;
-import com.ericsson.gerrit.plugins.highavailability.forwarder.CacheNotFoundException;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ForwardedCacheEvictionHandler;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetrics;
 import com.ericsson.gerrit.plugins.highavailability.forwarder.ProcessorMetricsRegistry;
+import com.ericsson.gerrit.plugins.highavailability.forwarder.testing.CacheKeyCase;
 import com.google.common.net.MediaType;
-import com.google.gerrit.extensions.registration.DynamicMap;
 import com.google.gson.Gson;
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -57,7 +56,7 @@ public class CacheRestApiServletTest {
     servlet =
         new CacheRestApiServlet(
             forwardedCacheEvictionHandlerMock,
-            g -> new CacheKeyJsonParser(DynamicMap.emptyMap(), g),
+            g -> new CacheKeyJsonParser(CacheKeyCase.buildCacheDefinitions(), g),
             gson,
             metricsRegistry);
   }
@@ -94,7 +93,7 @@ public class CacheRestApiServletTest {
 
   @Test
   public void evictPluginCache() throws Exception {
-    configureMocksFor("my-plugin", "my-cache");
+    configureMocksFor("my-plugin", "integer-keyed");
     verifyResponseIsOK();
   }
 
@@ -125,10 +124,11 @@ public class CacheRestApiServletTest {
     String pluginName = "somePlugin";
     String cacheName = "nonexistingCache";
     configureMocksFor(pluginName, cacheName);
-    CacheNotFoundException e = new CacheNotFoundException(pluginName, cacheName);
-    doThrow(e).when(forwardedCacheEvictionHandlerMock).evict(any());
     servlet.doPost(requestMock, responseMock);
-    verify(responseMock).sendError(SC_BAD_REQUEST, e.getMessage());
+    verify(responseMock)
+        .sendError(
+            SC_BAD_REQUEST,
+            "Unable to find definition for cache '" + pluginName + "." + cacheName + "'");
   }
 
   private void verifyResponseIsOK() throws Exception {
@@ -150,12 +150,18 @@ public class CacheRestApiServletTest {
 
     StringReader reader;
     if (Constants.PROJECTS.equals(cacheName)) {
-      reader = new StringReader("abc");
+      reader = new StringReader("\"abc\"");
     } else if (Constants.GROUPS_BYINCLUDE.equals(cacheName)
         || Constants.GROUPS_MEMBERS.equals(cacheName)) {
       reader = new StringReader("{\"uuid\":\"abcd1234\"}");
-    } else if (Constants.TOKENS.equals(cacheName)) {
-      reader = new StringReader("{\"id\":\"1234\"}");
+    } else if (Constants.ACCOUNTS.equals(cacheName)
+        || Constants.TOKENS.equals(cacheName)
+        || Constants.GROUPS_BYMEMBER.equals(cacheName)) {
+      reader = new StringReader("{\"id\":1001}");
+    } else if (Constants.GROUPS.equals(cacheName)) {
+      reader = new StringReader("{\"id\":42}");
+    } else if ("integer-keyed".equals(cacheName)) {
+      reader = new StringReader("5");
     } else {
       reader = new StringReader("{}");
     }

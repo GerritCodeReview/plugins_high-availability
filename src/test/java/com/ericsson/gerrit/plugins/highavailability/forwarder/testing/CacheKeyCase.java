@@ -20,6 +20,12 @@ import com.google.common.collect.ImmutableList;
 import com.google.gerrit.entities.Account;
 import com.google.gerrit.entities.AccountGroup;
 import com.google.gerrit.entities.Project;
+import com.google.gerrit.extensions.registration.DynamicMap;
+import com.google.gerrit.extensions.registration.PrivateInternals_DynamicMapImpl;
+import com.google.gerrit.extensions.registration.RegistrationHandle;
+import com.google.gerrit.server.cache.CacheDef;
+import com.google.inject.TypeLiteral;
+import com.google.inject.util.Providers;
 
 /**
  * A cache and the type of its keys, as the cache is defined in Gerrit core or in a plugin, together
@@ -71,5 +77,81 @@ public record CacheKeyCase(String pluginName, String name, Class<?> keyType, Obj
   @Override
   public String toString() {
     return forwardedName() + "(" + keyType.getSimpleName() + ")";
+  }
+
+  /** Builds a {@link DynamicMap} of {@link CacheDef} entries for all cases in {@link #all()}. */
+  @SuppressWarnings("unchecked")
+  public static DynamicMap<CacheDef<?, ?>> buildCacheDefinitions() {
+    PrivateInternals_DynamicMapImpl<CacheDef<?, ?>> cacheDefs =
+        (PrivateInternals_DynamicMapImpl<CacheDef<?, ?>>) DynamicMap.<CacheDef<?, ?>>emptyMap();
+    for (CacheKeyCase cacheCase : CacheKeyCase.all()) {
+      RegistrationHandle unused =
+          cacheDefs.put(
+              cacheCase.pluginName(),
+              cacheCase.name(),
+              Providers.of(new TestCacheDef<>(cacheCase.name(), cacheCase.keyType())));
+    }
+    return cacheDefs;
+  }
+
+  private static class TestCacheDef<K> implements CacheDef<K, Object> {
+    private final String name;
+    private final Class<K> keyClass;
+
+    @SuppressWarnings("unchecked")
+    TestCacheDef(String name, Class<?> keyClass) {
+      this.name = name;
+      this.keyClass = (Class<K>) keyClass;
+    }
+
+    @Override
+    public String name() {
+      return name;
+    }
+
+    @Override
+    public String configKey() {
+      return name;
+    }
+
+    @Override
+    public TypeLiteral<K> keyType() {
+      return TypeLiteral.get(keyClass);
+    }
+
+    @Override
+    public TypeLiteral<Object> valueType() {
+      return new TypeLiteral<>() {};
+    }
+
+    @Override
+    public long maximumWeight() {
+      return 0;
+    }
+
+    @Override
+    public java.time.Duration expireAfterWrite() {
+      return null;
+    }
+
+    @Override
+    public java.time.Duration expireFromMemoryAfterAccess() {
+      return null;
+    }
+
+    @Override
+    public java.time.Duration refreshAfterWrite() {
+      return null;
+    }
+
+    @Override
+    public com.google.common.cache.Weigher<K, Object> weigher() {
+      return null;
+    }
+
+    @Override
+    public com.google.common.cache.CacheLoader<K, Object> loader() {
+      return null;
+    }
   }
 }
